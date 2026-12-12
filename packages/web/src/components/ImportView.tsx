@@ -11,6 +11,7 @@ import { useEditor } from '../store';
  * the card says so instead of guessing at copy.
  */
 interface ReadFile {
+  id: string;
   name: string;
   media: string;
   read: ScreenshotRead;
@@ -104,25 +105,41 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
+  // One card per file, always: a file already being read is not read again, and
+  // every update is a functional set keyed by id, so a stale array captured
+  // before an await can never append a second, half-built card.
+  const seen = useRef(new Set<string>());
   const read = useCallback(async (list: File[]) => {
-    if (!list.length) return;
-    setBusy(true);
-    const next: ReadFile[] = [];
-    for (const file of list) {
+    const fresh = list.filter((f) => {
+      const key = `${f.name}:${f.size}:${f.lastModified}`;
+      if (seen.current.has(key)) return false;
+      seen.current.add(key);
+      return true;
+    });
+    for (const file of fresh) {
+      const id = `${file.name}-${file.size}-${file.lastModified}`;
+      setBusy(true);
+      setFiles((all) => [...all, { id, name: file.name, media: '', read: EMPTY_READ, words: null, wordsState: 'reading', headline: '' }]);
       try {
         const { width, height, data, image } = await pixelsOf(file);
         const read = readPixels({ width, height, data });
         const media = cropToDataUrl(image, read);
-        const entry: ReadFile = { name: file.name, media, read, words: null, wordsState: 'reading', headline: '' };
-        next.push(entry);
-        setFiles((f) => [...f, entry]);
         const { words, note } = await ocrLines(file);
-        const updated: ReadFile = { ...entry, words, wordsState: words ? 'done' : 'unavailable', wordsNote: note };
-        next[next.length - 1] = updated;
-        setFiles((f) => f.map((x) => (x === entry ? updated : x)));
+        setFiles((all) =>
+          all.map((x) =>
+            x.id === id
+              ? { ...x, media, read, words, wordsState: words ? 'done' : 'unavailable', wordsNote: note, headline: words?.[0] ?? '' }
+              : x,
+          ),
+        );
       } catch (error) {
-        // Show what failed instead of taking the whole app down with it.
-        setFiles((f) => [...f, { name: file.name, media: '', read: EMPTY_READ, words: null, wordsState: 'unavailable', wordsNote: 'this file could not be read as an image', headline: '' }]);
+        setFiles((all) =>
+          all.map((x) =>
+            x.id === id
+              ? { ...x, wordsState: 'unavailable', wordsNote: `this file could not be read: ${(error as Error).message || 'unknown error'}` }
+              : x,
+          ),
+        );
       }
     }
     setBusy(false);
@@ -136,7 +153,7 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
   };
 
   const theme = useMemo(() => {
-    const first = files.find((f) => f.read);
+    const first = files.find((f) => f.media && f.read.size.width > 0);
     if (!first) return 'aurora';
     return nearestTheme(first.read, THEMES.map((t) => ({ id: t.id, palette: { bg: t.palette.bg, ink: t.palette.ink, accent: t.palette.accent } })));
   }, [files]);
