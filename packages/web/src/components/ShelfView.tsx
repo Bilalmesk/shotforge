@@ -16,6 +16,9 @@ function weakestSentence(analysis: ShelfAnalysis): string {
   const score = Math.round(num(weakest));
   const note = analysis.set.notes.find((n) => n.startsWith(`screen ${index}`)) ?? '';
   const why = note.replace(/^screen \d+: /, '').replace(/\.$/, '');
+  if (why === 'no headline yet') {
+    return `Screen ${index} has no headline yet. Write one in Copy and this measures how it reads at shelf size.`;
+  }
   if (score >= 70) return `All ${analysis.screens.length} screens read at shelf size. The weakest is screen ${index}, and nothing here needs fixing.`;
   const reason = why ? `: ${why}` : '';
   return `Screen ${index} is holding the set back at ${score}${reason}. Improving the set re-composes it and keeps your words.`;

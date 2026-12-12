@@ -165,6 +165,9 @@ export interface ScreenMetrics {
   subjectDetail: number;
   /** Words in the headline and support line. */
   words: number;
+  /** False when the screen has no headline text at all. An unwritten screen is
+   * not a screen that failed, so nothing here may sink the set. */
+  hasHeadline: boolean;
   /** Share of the copy area the ink actually covers, 0..1. */
   inkCoverage: number;
 }
@@ -227,6 +230,7 @@ export function measureScreen(input: MetricInput): ScreenMetrics {
 
   return {
     truncated: Boolean(input.truncated),
+    hasHeadline: Boolean(copy.headline && copy.headline.trim().length),
     headlinePx,
     headlineArcmin: arcminutes(headlinePx),
     contrast: Math.round(contrast * 100) / 100,
@@ -274,12 +278,15 @@ export interface ScreenScore {
 }
 
 export function scoreScreen(metrics: ScreenMetrics): ScreenScore {
+  // With no headline there is no type to measure: scoring it as tiny type is a
+  // verdict on work that has not been written yet.
+  const scored = metrics.hasHeadline;
   const scores = {
-    headline: band(metrics.headlineArcmin, THRESHOLDS.headlineArcmin.fail, THRESHOLDS.headlineArcmin.pass),
-    contrast: band(metrics.contrast, THRESHOLDS.contrast.fail, THRESHOLDS.contrast.pass),
+    headline: scored ? band(metrics.headlineArcmin, THRESHOLDS.headlineArcmin.fail, THRESHOLDS.headlineArcmin.pass) : 100,
+    contrast: scored ? band(metrics.contrast, THRESHOLDS.contrast.fail, THRESHOLDS.contrast.pass) : 100,
     subject: band(metrics.subjectDetail, THRESHOLDS.subjectDetail.fail, THRESHOLDS.subjectDetail.pass),
     // Fewer words is better, so the band runs backwards.
-    copyLoad: band(-metrics.words, -THRESHOLDS.words.fail, -THRESHOLDS.words.pass),
+    copyLoad: scored ? band(-metrics.words, -THRESHOLDS.words.fail, -THRESHOLDS.words.pass) : 100,
     // A headline cut with an ellipsis is not a design choice to trade off: it
     // is the layout admitting it could not fit the words.
     fits: metrics.truncated ? 0 : 100,
@@ -325,10 +332,14 @@ export function scoreSet(screens: ScreenScore[], rhythmPenalty = 0): SetScore {
   screens.forEach((s, i) => {
     // Notes are read by people, not by the search: say what is wrong in plain
     // words and never surface an internal metric name or a raw score.
-    if (s.scores.headline < 60) notes.push(`screen ${i + 1}: the headline is too small to read at this size`);
-    if (s.scores.contrast < 60) notes.push(`screen ${i + 1}: the headline is too faint against the background`);
+    if (!s.metrics.hasHeadline) {
+      notes.push(`screen ${i + 1}: no headline yet`);
+    } else {
+      if (s.scores.headline < 60) notes.push(`screen ${i + 1}: the headline is too small to read at this size`);
+      if (s.scores.contrast < 60) notes.push(`screen ${i + 1}: the headline is too faint against the background`);
+      if (s.scores.copyLoad < 60) notes.push(`screen ${i + 1}: too many words for one screen`);
+    }
     if (s.scores.subject < 60) notes.push(`screen ${i + 1}: the app screen inside the phone is too small to make out at this size`);
-    if (s.scores.copyLoad < 60) notes.push(`screen ${i + 1}: too many words for one screen`);
     if (s.metrics.truncated) notes.push(`screen ${i + 1}: the headline is cut off to fit its box`);
   });
   const score = Math.max(0, Math.round(weakest - rhythmPenalty));
