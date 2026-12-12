@@ -109,6 +109,9 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
   // update is a functional set keyed by that id, so a stale array captured
   // before an await cannot append a second, half-built card. No dedupe pass:
   // one write per id needs no second guard to fight with.
+  // Two change events can arrive in the same tick, and a state check cannot stop
+  // them because neither card has been committed yet. The lock is synchronous.
+  const inFlight = useRef(new Set<string>());
   const read = useCallback(async (list: File[]) => {
     for (const file of list) {
       const id = `${file.name}-${file.size}-${file.lastModified}`;
@@ -116,15 +119,9 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
       // The input can deliver the same file twice (some pickers set, clear and
       // set again). A card is only created if that id is not already there, and
       // the check happens inside the setter so it sees the real array.
-      let duplicate = false;
-      setFiles((all) => {
-        if (all.some((x) => x.id === id)) {
-          duplicate = true;
-          return all;
-        }
-        return [...all, { id, name: file.name, media: '', read: EMPTY_READ, words: null, wordsState: 'reading', headline: '' }];
-      });
-      if (duplicate) continue;
+      if (inFlight.current.has(id)) continue;
+      inFlight.current.add(id);
+      setFiles((all) => [...all, { id, name: file.name, media: '', read: EMPTY_READ, words: null, wordsState: 'reading', headline: '' }]);
       try {
         const { width, height, data, image } = await pixelsOf(file);
         const read = readPixels({ width, height, data });
