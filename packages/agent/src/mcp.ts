@@ -261,6 +261,110 @@ server.registerTool(
 );
 
 server.registerTool(
+  'set_locales',
+  {
+    title: 'Set the languages',
+    description: 'Replace the project language list. The first entry becomes the default. Every screen keeps whatever copy it already has for each language.',
+    inputSchema: {
+      path: z.string(),
+      locales: z.array(z.object({ code: z.string(), label: z.string(), rtl: z.boolean().optional() })).min(1),
+      default_locale: z.string().optional(),
+    },
+  },
+  async ({ path: file, locales, default_locale }) => {
+    try {
+      const project = await load(file);
+      const codes = locales.map((l) => l.code);
+      if (default_locale && !codes.includes(default_locale)) throw new Error(`${default_locale} is not in the list.`);
+      const next: Project = {
+        ...project,
+        locales: locales.map((l) => ({ code: l.code, label: l.label, rtl: l.rtl })),
+        defaultLocale: default_locale ?? locales[0]!.code,
+      };
+      await writeJson(file, next);
+      return ok({ path: file, locales: next.locales, defaultLocale: next.defaultLocale });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'set_layout',
+  {
+    title: 'Set the layout',
+    description: 'Override the composition for one screen, independently of the theme.',
+    inputSchema: {
+      path: z.string(),
+      screen: z.number().int().min(1),
+      layout: z.enum(['hero-top', 'hero-bottom', 'split-diagonal', 'poster-type', 'cards-stack', 'orbital', 'magazine', 'grid-tiles', 'duotone-strip', 'tilt-stack', 'spotlight', 'ribbon']),
+    },
+  },
+  async ({ path: file, screen, layout }) => {
+    try {
+      const project = await load(file);
+      const target = screenAt(project, screen);
+      const next: Project = {
+        ...project,
+        screens: project.screens.map((s) => (s.id === target.id ? { ...s, layout } : s)),
+      };
+      await writeJson(file, next);
+      return ok({ path: file, screen, layout, description: LAYOUT_LABELS[layout] });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'set_palette',
+  {
+    title: 'Set the palette',
+    description: 'Override palette colours on top of the theme, for the whole project or one screen. Pass only the keys you want to change.',
+    inputSchema: {
+      path: z.string(),
+      bg: z.string().optional(),
+      bg_alt: z.string().optional(),
+      ink: z.string().optional(),
+      ink_muted: z.string().optional(),
+      accent: z.string().optional(),
+      accent_alt: z.string().optional(),
+      surface: z.string().optional(),
+      surface_ink: z.string().optional(),
+      screen: z.number().int().min(1).optional().describe('Apply to one screen instead of the whole project'),
+    },
+  },
+  async ({ path: file, screen, ...colors }) => {
+    try {
+      const project = await load(file);
+      const map: Record<string, string> = {
+        bg: 'bg',
+        bg_alt: 'bgAlt',
+        ink: 'ink',
+        ink_muted: 'inkMuted',
+        accent: 'accent',
+        accent_alt: 'accentAlt',
+        surface: 'surface',
+        surface_ink: 'surfaceInk',
+      };
+      const patch: Record<string, string> = {};
+      for (const [key, value] of Object.entries(colors)) {
+        const mapped = map[key];
+        if (value && mapped) patch[mapped] = value as string;
+      }
+      if (!Object.keys(patch).length) throw new Error('Pass at least one colour.');
+      const next: Project = screen
+        ? { ...project, screens: project.screens.map((s, i) => (i === screen - 1 ? { ...s, palette: { ...(s.palette ?? {}), ...patch } } : s)) }
+        : { ...project, palette: { ...(project.palette ?? {}), ...patch } };
+      await writeJson(file, next);
+      return ok({ path: file, applied: patch, scope: screen ? `screen ${screen}` : 'project' });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
   'import_screenshot',
   {
     title: 'Import a screenshot',

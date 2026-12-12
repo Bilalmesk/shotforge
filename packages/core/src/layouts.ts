@@ -95,8 +95,8 @@ const heroTop: LayoutFn = (scene) => {
 const heroBottom: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  device(scene, { x: 0, y: -H * 0.1, w: W, h: H * 0.74 }, 0.74, 'top');
-  const bandY = H * 0.585;
+  deviceOverflow(scene, 0.86, -0.14);
+  const bandY = H * 0.6;
   const radius = 72 * u;
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.18)';
@@ -127,8 +127,8 @@ const splitDiagonal: LayoutFn = (scene) => {
   ctx.restore();
 
   const inkOnBand = readableInk(theme.palette.accent, '#ffffff', '#0a0a0f');
-  drawCopy(scene, { x: P, y: H * 0.058, w: W - P * 2, h: H * 0.24 }, { align: copyAlign(scene) });
-  deviceOverflow(scene, 0.74, 0.3, -7);
+  drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: copyAlign(scene) });
+  deviceOverflow(scene, 0.74, 0.335, -7);
   void inkOnBand;
   void u;
 };
@@ -232,7 +232,7 @@ const magazine: LayoutFn = (scene) => {
     color: alpha(theme.palette.ink, 0.55),
     size: 21,
   });
-  drawKicker(scene, scene.device.name, W - P, captionY + 26 * u, { color: alpha(theme.palette.ink, 0.4), size: 21, align: 'right' });
+  drawKicker(scene, `${scene.project.screens.length} screens`, W - P, captionY + 26 * u, { color: alpha(theme.palette.ink, 0.4), size: 21, align: 'right' });
 
   const w = W * 0.82;
   const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
