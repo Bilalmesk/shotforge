@@ -50,7 +50,7 @@ function App() {
         <div>
           <h1>Screenshots that ship at the size the store asks for.</h1>
           <p>
-            shotforge is a local-first editor for App Store and Google Play screenshots. Thirty-one designed themes, twenty
+            shotforge is a local-first editor for App Store and Google Play screenshots. Thirty-nine designed themes, twenty
             layouts, real per-language copy, and exports painted at the exact store pixel size - never a scaled preview.
           </p>
           <div className="row">

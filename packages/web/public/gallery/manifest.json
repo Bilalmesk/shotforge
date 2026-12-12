@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T08:17:38.086Z",
+  "generatedAt": "2026-12-12T08:30:55.771Z",
   "themes": [
     {
       "id": "aurora",
@@ -372,6 +372,102 @@
       ],
       "layout": "frame-inset",
       "image": "gallery/theme-printroom.jpg"
+    },
+    {
+      "id": "nightbus",
+      "name": "Night Bus",
+      "mood": "Deep navy, a lit route line and mono stops. Reads like a departure board after dark.",
+      "tags": [
+        "dark",
+        "transit",
+        "mono"
+      ],
+      "layout": "timeline",
+      "image": "gallery/theme-nightbus.jpg"
+    },
+    {
+      "id": "ledgerpaper",
+      "name": "Ledger Paper",
+      "mood": "Ruled accounting paper, serif headline, mono figures. The screenshot as a document.",
+      "tags": [
+        "light",
+        "editorial",
+        "finance"
+      ],
+      "layout": "frame-inset",
+      "image": "gallery/theme-ledgerpaper.jpg"
+    },
+    {
+      "id": "terracotta",
+      "name": "Terracotta",
+      "mood": "Clay and sand, one arch, condensed type. Warm without a gradient in sight.",
+      "tags": [
+        "warm",
+        "earthy",
+        "arch"
+      ],
+      "layout": "arch",
+      "image": "gallery/theme-terracotta.jpg"
+    },
+    {
+      "id": "riso",
+      "name": "Riso",
+      "mood": "Two inks on cream, printed slightly off. Bold, cheap, confident.",
+      "tags": [
+        "light",
+        "print",
+        "bold"
+      ],
+      "layout": "grid-tiles",
+      "image": "gallery/theme-riso.jpg"
+    },
+    {
+      "id": "circuit",
+      "name": "Circuit",
+      "mood": "Near black, a dot grid, lime signal. Technical and quiet.",
+      "tags": [
+        "dark",
+        "technical",
+        "lime"
+      ],
+      "layout": "stack-peek",
+      "image": "gallery/theme-circuit.jpg"
+    },
+    {
+      "id": "bloom",
+      "name": "Bloom",
+      "mood": "Pastel wash, orbit rings, a handwritten line. Soft without going sleepy.",
+      "tags": [
+        "light",
+        "soft",
+        "script"
+      ],
+      "layout": "orbital",
+      "image": "gallery/theme-bloom.jpg"
+    },
+    {
+      "id": "stamp",
+      "name": "Stamp",
+      "mood": "Kraft stock, hard black frame, a mono caption. Feels posted, not designed.",
+      "tags": [
+        "warm",
+        "brutalist",
+        "mono"
+      ],
+      "layout": "quote",
+      "image": "gallery/theme-stamp.jpg"
+    },
+    {
+      "id": "hologram",
+      "name": "Hologram",
+      "mood": "Iridescent mesh under a spotlight, display type. Product launch energy.",
+      "tags": [
+        "dark",
+        "iridescent",
+        "launch"
+      ],
+      "layout": "spotlight",
+      "image": "gallery/theme-hologram.jpg"
     }
   ],
   "sets": [

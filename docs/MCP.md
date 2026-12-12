@@ -138,7 +138,7 @@ because drawing character by character would break every join.
 
 ```
 > list_themes
-31 themes. Aurora (hero-top), Paperlight (magazine), Neon Grid (poster-type), ...
+39 themes. Aurora (hero-top), Paperlight (magazine), Neon Grid (poster-type), ...
 
 > create_project {"path":"./shots/ledger.json","app_name":"Ledger","theme":"aurora","screens":4}
 {"path":"./shots/ledger.json","screens":[{"index":1,"headline":"Say it in one line",...}]}

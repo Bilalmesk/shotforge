@@ -2,7 +2,7 @@
 
 **App Store and Google Play screenshots, painted at the exact store pixel size.**
 
-Thirty-one designed themes. Twenty layouts. Real per-language copy. A local-first editor that runs entirely in the browser, a CLI, and an MCP server so an agent can build the same set without touching the UI.
+Thirty-nine designed themes. Twenty layouts. Real per-language copy, Arabic included, shaped properly. A local-first editor that runs entirely in the browser, a CLI, and an MCP server so an agent can build the same set without touching the UI, or compose its own scene layer by layer when the presets are not enough.
 
 ```
 App Store  1320x2868  ·  1284x2778  ·  1242x2208  ·  2064x2752
@@ -86,6 +86,36 @@ Twelve tools over the same core the editor uses: `list_themes`, `list_store_targ
 ```
 
 Full tool reference and a longer session: [docs/MCP.md](docs/MCP.md).
+
+## Composed scenes
+
+The twenty layouts cover the common cases. When they do not, a screen can be
+built from layers instead: `text`, `rect`, `ellipse`, `line`, `image`, `device`
+and `chip`, each with its own position, size, rotation, opacity and z-order,
+per-layer type, stroke, radius and shadow. Geometry is fractions of the canvas,
+so one spec renders correctly at every store size.
+
+`render_scene` in the MCP server draws a one-off scene with no project file;
+`set_scene_layers` stores the layers on a screen so the editor shows them and
+they export with the set. Screens with layers skip the preset layout, and the
+editor and the MCP server paint from the same core renderer, so nothing an
+agent can build is invisible in the UI. Worked examples are in
+[docs/MCP.md](docs/MCP.md).
+
+## Writing styles and languages
+
+Six writing styles (grotesque, display, serif, condensed, mono, script), each
+pairing a Latin family with an Arabic one, settable per project or per screen in
+the editor and through `set_style`. Adding a language is a code and a label; the
+editor's Copy tab already carries the locale switcher.
+
+Arabic is a first-class case, not a locale flag. Noto Naskh Arabic, Noto Kufi
+Arabic, Cairo and Tajawal are bundled under the OFL, copy renders as shaped runs
+so letters join and read right to left, right-to-left locales hang their copy on
+the right edge and mirror side-anchored compositions, and letter spacing is
+dropped for Arabic runs because drawing character by character would break
+every join. The tool supports Arabic; the words are yours to write or to have
+checked.
 
 ## Store sizes, and where they come from
 
