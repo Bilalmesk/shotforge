@@ -32,21 +32,33 @@ const EMPTY_READ: ScreenshotRead = {
   notes: [],
 };
 
+/**
+ * Decode, and nothing else. This is the only environment-specific step: the
+ * read itself is pure over pixels, so both the browser and Node hand the same
+ * shape to the same function.
+ *
+ * Orientation is explicit. A phone screenshot carries no EXIF rotation, but a
+ * photo does, and letting the browser silently rotate the bitmap would put the
+ * crop line in the wrong place on exactly the files people upload by accident.
+ */
 async function pixelsOf(file: File): Promise<{ width: number; height: number; data: Uint8ClampedArray; image: HTMLImageElement }> {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const ctx = canvas.getContext('2d')!;
-    ctx.drawImage(image, 0, 0);
-    return { width: canvas.width, height: canvas.height, data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, image };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const width = bitmap.width;
+  const height = bitmap.height;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  // Natural size, ratio forced to one: no CSS box, no device pixel ratio, so
+  // the bitmap read here is the bitmap Node would read.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close?.();
+  const data = ctx.getImageData(0, 0, width, height).data;
+  const image = new Image();
+  image.src = canvas.toDataURL('image/png');
+  await image.decode();
+  return { width, height, data, image };
 }
 
 /** Crop the system chrome off and hand back a data URL of what is left. */
