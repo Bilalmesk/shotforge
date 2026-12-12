@@ -73,10 +73,13 @@ export default function ArchitectView({ editor }: { editor: Editor }) {
 
   const resolvedTarget = target;
   const autoBuild = useMemo(() => new URLSearchParams(window.location.search).get('build') === '1', []);
+  // A linked demo loads its screens asynchronously. Measuring before they land
+  // scores an empty set, so the automatic run waits for the screenshots.
+  const ready = project.screens.length > 0 && project.screens.every((s) => Boolean(s.media?.src));
   useEffect(() => {
-    if (autoBuild) void build();
+    if (autoBuild && ready) void build();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoBuild]);
+  }, [autoBuild, ready, setKey]);
 
   async function build() {
     setBusy(true);
