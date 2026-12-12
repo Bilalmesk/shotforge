@@ -26,7 +26,7 @@ export default function App() {
   // First visit: fill the canvas with a demo so the app is never a blank page.
   useEffect(() => {
     const first = editor.project.screens[0];
-    if (!first?.media && editor.project.name === 'My screenshot set') {
+    if (!first?.media) {
       void editor.actions.loadDemoSet();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
