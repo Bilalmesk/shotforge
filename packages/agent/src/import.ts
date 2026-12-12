@@ -32,6 +32,8 @@ export interface ImportedScreen {
   media: string;
   /** Verbatim phrases from the screen, biggest type first. */
   phrases: string[];
+  /** The author's own caption for this screen, used verbatim as the headline. */
+  caption?: string;
 }
 
 export interface ImportResult {
@@ -136,6 +138,10 @@ export async function readScreenshot(path: string, useOcr = true): Promise<Impor
  * is a piece of the app's data, not its identity.
  */
 function headlineFor(screen: ImportedScreen): string {
+  // The author's caption is the headline. It is used exactly as written, with
+  // no filter: the words are theirs, and the tool does not rewrite copy.
+  const caption = (screen.caption ?? '').trim();
+  if (caption) return caption;
   const header = screen.read.lines.filter((l) => l.y < screen.read.size.height * 0.25 && isPhraseLike(l.text));
   const pick = [...header].sort((a, b) => b.height - a.height)[0] ?? null;
   const candidates = [pick?.text, ...screen.phrases];
@@ -148,7 +154,11 @@ function headlineFor(screen: ImportedScreen): string {
   return '';
 }
 
-const STATUS_WORDS = /^(loading|please wait|error|retry|no connection|offline|search|settings|home|back|menu|cancel|ok)\b/i;
+/** Screen titles, nav labels and button verbs: the app's own furniture, never a
+ * headline, however many words they run to. */
+const CHROME_WORDS = /^(about|set|add|edit|delete|remove|search|share|open|view|get|start|cancel|done|next|skip|continue|enable|allow|sign|log|more|see|show|manage|choose|select|update|save|close|back|home|help|info|privacy|terms|notifications|profile|account|language|currency|rate|contact|feedback|invite|upgrade|subscribe|download|upload|play|pause|stop|retry|refresh|loading|error|settings|menu|ok|plan|book|track|buy|pay)\b/i;
+const STATUS_WORDS = CHROME_WORDS;
+const FUNCTION_WORDS = /\b(a|an|the|your|you|our|we|my|is|are|was|were|to|for|of|in|on|at|with|and|or|it|this|that|from|by|as|so|not|no|every|all|any|now|then|when|while|without|never|always)\b/i;
 
 /** A headline is a sentence a person would write, not a fragment of app chrome.
  * Three words or more, starting with a letter, mostly letters, no leading
@@ -157,12 +167,24 @@ export function readsAsHeadline(text: string): boolean {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length < 8 || clean.length > 70) return false;
   if (STATUS_WORDS.test(clean)) return false;
-  if (!/^[A-Za-z\u00c0-\u024f]/.test(clean)) return false;
+  // A headline starts with a capital; a lowercase fragment is a mid-sentence
+  // slice of the screen ("e Estimated from live GPS"), not a line of copy.
+  if (!/^[A-Z\u00c0-\u00de]/.test(clean)) return false;
+  // Credits and list lines ("Maps use OpenFreeMap, OpenStreetMap and Esri")
+  // are sentences, but they are the app's small print, not its promise.
+  if ((clean.match(/,/g) ?? []).length >= 2) return false;
   const words = clean.split(' ').filter(Boolean);
   if (words.length < 3) return false;
+  // Two or more capitalised words inside the phrase is a list of names or
+  // brands, which is a credits line rather than a line of copy.
+  if (words.slice(1).filter((w) => /^[A-Z\u00c0-\u00de]/.test(w)).length >= 2) return false;
   const letters = clean.replace(/[^A-Za-z\u00c0-\u024f]/g, '').length;
   if (letters < clean.replace(/\s/g, '').length * 0.6) return false;
   if (/\d{1,2}:\d{2}/.test(clean)) return false;
+  // A route, a place or a title ("Oujda Casa Voyageurs") is a name, not a
+  // sentence: sentences carry a function word. A short phrase with none is a
+  // label, and a label in the biggest type on the poster is the defect.
+  if (!FUNCTION_WORDS.test(clean) && words.length < 5) return false;
   return true;
 }
 
@@ -174,9 +196,17 @@ function isPlaceholderScreen(screen: ImportedScreen): boolean {
   return screen.read.lines.length < 4 && screen.read.density < 0.05;
 }
 
-export async function importScreenshots(paths: string[], opts: { name?: string; app?: string; useOcr?: boolean } = {}): Promise<ImportResult> {
+export async function importScreenshots(
+  paths: string[],
+  opts: { name?: string; app?: string; useOcr?: boolean; captions?: (string | undefined)[] } = {},
+): Promise<ImportResult> {
   const screens: ImportedScreen[] = [];
-  for (const p of paths) screens.push(await readScreenshot(p, opts.useOcr ?? true));
+  for (const [i, p] of paths.entries()) {
+    const screen = await readScreenshot(p, opts.useOcr ?? true);
+    const caption = opts.captions?.[i]?.trim();
+    if (caption) screen.caption = caption;
+    screens.push(screen);
+  }
 
   const notes: string[] = [];
   // A phone app is usually one flat colour behind the content. A theme with a
@@ -201,6 +231,7 @@ export async function importScreenshots(paths: string[], opts: { name?: string; 
   // The same fragment must never be the headline on two screens.
   const seen = new Set<string>();
   const headlines = ordered.map((s) => {
+    if (s.caption) return s.caption.trim();
     const text = headlineFor(s);
     if (!text) return '';
     if (seen.has(text.toLowerCase())) return '';
@@ -208,6 +239,8 @@ export async function importScreenshots(paths: string[], opts: { name?: string; 
     return text;
   });
   if (order.some((v, i) => v !== i)) notes.push('screens reordered by how much type they carry; treat the order as a suggestion');
+  const captioned = ordered.filter((s) => s.caption).length;
+  if (captioned) notes.push(`${captioned} screen(s) use the caption you supplied, verbatim, as the headline`);
   notes.push(
     screens.some((s) => s.read.ocr === 'done')
       ? 'copy is quoted from the words on each screen, verbatim; nothing was written about the app'

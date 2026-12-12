@@ -151,7 +151,9 @@ export const THEMES: Theme[] = [
     palette: { bg: '#12112b', bgAlt: '#1a1b4b', ink: '#ffffff', inkMuted: '#d9d6ff', accent: '#ff2d78', accentAlt: '#1a1b4b', surface: '#1a1b4b', surfaceInk: '#ffffff' },
     background: { kind: 'solid', colors: ['#1a1b4b'] },
     typography: typo({ heading: { family: 'Archivo Black', weight: 400 }, body: { family: 'Space Grotesk', weight: 500 }, size: 110, tracking: -0.03, uppercase: true }),
-    frame: frame('#12112b', '#ff2d78', 'none'),
+    // The rim is the device's own edge, not a second brand colour: the accent
+    // here drew a magenta outline around the phone on every poster.
+    frame: frame('#12112b', '#3a3570', 'none'),
     decor: [],
   },
   {

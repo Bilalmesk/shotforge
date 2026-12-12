@@ -923,11 +923,17 @@ server.registerTool(
       app: z.string().optional().describe('App name for the set'),
       name: z.string().optional().describe('Set name'),
       ocr: z.boolean().optional().describe('Set false to skip OCR and read only the pixels'),
+      captions: z
+        .array(z.string().optional())
+        .optional()
+        .describe(
+          'Optional caption per screen, aligned with files. Used verbatim as that screen headline: the copy is the author own, and a screen without one falls back to a phrase read off the screen, or to no headline at all.',
+        ),
     },
   },
-  async ({ files, out_path, app, name, ocr }) => {
+  async ({ files, out_path, app, name, ocr, captions }) => {
     try {
-      const result = await importScreenshots(files, { name, app, useOcr: ocr ?? true });
+      const result = await importScreenshots(files, { name, app, useOcr: ocr ?? true, captions });
       if (out_path) await writeJson(out_path, result.project);
       return ok({
         wrote: out_path ?? null,

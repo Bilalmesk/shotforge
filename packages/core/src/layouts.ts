@@ -109,9 +109,10 @@ const heroTop: LayoutFn = (scene) => {
   const bottom = Math.min(C.y + C.h, H * 0.968);
   placeDevice(scene, { x: C.x, y: top, w: C.w, h: bottom - top });
   if (theme.options?.floorGlow !== false) {
-    // The glow comes from the theme's own field, pulled slightly toward its
-    // accent, so one hue family covers the poster instead of two clashing ones.
-    const glow = mix(theme.palette.bg, theme.palette.accent, 0.35);
+    // The glow is the background's own hue lifted a step, not a second colour:
+    // mixing the accent in here put a magenta pool under a purple field, which
+    // reads as a different brand.
+    const glow = mix(theme.palette.bg, '#FFFFFF', 0.12);
     const g = ctx.createRadialGradient(W / 2, top + (bottom - top) * 0.12, 0, W / 2, top + (bottom - top) * 0.12, W * 0.62);
     g.addColorStop(0, alpha(glow, 0.30));
     g.addColorStop(1, alpha(glow, 0));

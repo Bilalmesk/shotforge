@@ -74,11 +74,17 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
 
   const headStyle = { ...typo.headline, font: { ...typo.headline.font, family: familyFor(typo.headline, copy.headline) } };
   const headFit = fitText(ctx, copy.headline, headStyle, rect.w, opts.maxHeadlineLines ?? 3, { scale });
+  const maxLines = opts.maxHeadlineLines ?? 3;
   let headSize = headFit.fontSize;
   const naturalHeight = headFit.lines.length * headSize * headStyle.lineHeight;
   if (naturalHeight < headlineSpace * 0.62) {
     const grow = Math.min(1.35, Math.sqrt((headlineSpace * 0.78) / Math.max(1, naturalHeight)));
-    headSize = headFit.fontSize * grow;
+    const grown = headFit.fontSize * grow;
+    // Growing the type is only allowed while the headline still fits its line
+    // budget. Past that the last line gets an ellipsis, and a store headline cut
+    // with "..." is a broken headline, not a tight one.
+    const check = fitText(ctx, copy.headline, headStyle, rect.w, maxLines, { scale: scale * (grown / headFit.fontSize) });
+    headSize = check.lines.length <= maxLines && check.fontSize >= grown * 0.98 ? grown : headFit.fontSize;
   }
   // Never let the block spill past the rect a layout gave us: layouts place the
   // device right after this space.
