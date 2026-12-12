@@ -126,7 +126,10 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
     align: align === 'right' ? 'right' : align,
     maxLines: opts.maxHeadlineLines ?? 3,
     maxSize: headSize,
-    minSize: headSize,
+    // A headline may shrink to fit its box, but it may never be cut: at shelf
+    // size the fit can still come up short, and an ellipsis there is the
+    // headline losing its words where the install decision is made.
+    minSize: Math.max(12 * scale, headSize * 0.55),
     fill: headlineFill,
   });
   y += head.height;

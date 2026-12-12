@@ -109,6 +109,10 @@ export type FontFamily =
 
 /** The project's writing style. Each one has a Latin family and an Arabic
  * family, so switching language does not drop the design. */
+/** How much of a claim on a screenshot the author is willing to defend. Used
+ * by the set architect to decide which screen can carry the hook. */
+export type ClaimStrength = 'strong' | 'supported' | 'weak' | 'none';
+
 export type StyleId = 'grotesque' | 'display' | 'serif' | 'condensed' | 'mono' | 'script';
 
 export interface FontRef {

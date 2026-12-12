@@ -20,7 +20,8 @@ export * from './copyblock.js';
 export * from './layouts.js';
 export * from './layers.js';
 export * from './typography.js';
-export * from './shelf.js';
+export * from './shelf.js'
+export * from './architect.js';
 export * from './screenshot.js';
 export { beginCopyAudit, endCopyAudit } from './copyblock.js';
 export * from './mockapp.js';

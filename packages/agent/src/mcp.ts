@@ -34,9 +34,10 @@ import {
 import { createCanvas } from '@napi-rs/canvas';
 import { loadImageFromSource } from './host.js';
 import { exportBundle, readJson, registerFonts, renderScreenImage, writeJson } from './host.js';
-import { analyzeProject, improveSet, shelfRender } from './shelf.js';
+import { analyzeProject, improveSet, measureScreenAtShelf, shelfRender } from './shelf.js';
 import { importScreenshots } from './import.js';
-import { SHELF_WIDTHS } from '@shotforge/core';
+import { SHELF_WIDTHS, architectSet } from '@shotforge/core';
+import type { ArchitectScreen, ClaimStrength } from '@shotforge/core';
 
 const server = new McpServer({ name: 'shotforge', version: '0.1.0' });
 
@@ -905,6 +906,63 @@ server.registerTool(
         notes: run.after.notes,
         wrote: out_path ?? null,
       });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'architect_set',
+  {
+    title: 'Order a set as a funnel, and say what it cannot do',
+    description:
+      'Render every screen at the width a store shelf actually paints it, measure what is still readable there, then decide the order from evidence: the hook is the screen with the best combination of shelf legibility and a claim you can defend, proof is the strongest remaining claim, the rest are features. Returns the deck, a copy brief and the evidence for each slot, plus what it dropped and why. When the screens cannot carry a funnel it says so and names what is missing.',
+    inputSchema: {
+      path: z.string().describe('Project JSON to read'),
+      claims: z
+        .array(
+          z.object({
+            screen: z.number().int().min(1).describe('1-based screen position in the project'),
+            text: z.string().describe('The claim this screen makes, in your own words'),
+            strength: z
+              .enum(['strong', 'supported', 'weak', 'none'])
+              .describe('strong: the screen proves it. supported: the app does it, the screen shows it in passing. weak: true but the screen barely shows it.'),
+          }),
+        )
+        .optional()
+        .describe('The claims you can defend, one per screen'),
+      locale: z.string().optional(),
+      shelf_width: z.number().int().optional().describe('Shelf width in px, default 230'),
+      out_path: z.string().optional().describe('Write the reordered project here'),
+    },
+  },
+  async ({ path: projectPath, claims, locale, shelf_width, out_path }) => {
+    try {
+      const project = (await readJson(projectPath)) as Project;
+      const target = TARGETS_BY_ID[project.device ?? 'appstore-iphone-6.9'] ?? STORE_TARGETS[0]!;
+      const width = shelf_width ?? SHELF_WIDTHS.appleWide;
+      const loc = locale ?? project.defaultLocale ?? 'en';
+      const candidates: ArchitectScreen[] = [];
+      for (let i = 0; i < project.screens.length; i++) {
+        const screen = project.screens[i]!;
+        const { score, metrics } = await measureScreenAtShelf(project, screen, target, loc, width, i);
+        const claim = claims?.find((c) => c.screen === i + 1);
+        candidates.push({
+          index: i + 1,
+          label: (screen.copy?.[loc]?.headline || screen.copy?.[project.defaultLocale]?.headline || `screen ${i + 1}`).slice(0, 60),
+          shelfScore: score.score,
+          inkCoverage: metrics.inkCoverage,
+          truncated: metrics.truncated,
+          claim: claim ? { text: claim.text, strength: claim.strength as ClaimStrength } : undefined,
+        });
+      }
+      const report = architectSet(candidates);
+      if (out_path && report.verdict === 'funnel') {
+        const reordered: Project = { ...project, screens: report.deck.map((slot: { screenIndex: number }) => project.screens[slot.screenIndex - 1]!) };
+        await writeJson(out_path, reordered);
+      }
+      return ok({ shelf_width: width, screens_measured: candidates.length, ...report, wrote: out_path ?? null });
     } catch (error) {
       return fail(error);
     }
