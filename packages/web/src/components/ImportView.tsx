@@ -113,7 +113,18 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
     for (const file of list) {
       const id = `${file.name}-${file.size}-${file.lastModified}`;
       setBusy(true);
-      setFiles((all) => [...all, { id, name: file.name, media: '', read: EMPTY_READ, words: null, wordsState: 'reading', headline: '' }]);
+      // The input can deliver the same file twice (some pickers set, clear and
+      // set again). A card is only created if that id is not already there, and
+      // the check happens inside the setter so it sees the real array.
+      let duplicate = false;
+      setFiles((all) => {
+        if (all.some((x) => x.id === id)) {
+          duplicate = true;
+          return all;
+        }
+        return [...all, { id, name: file.name, media: '', read: EMPTY_READ, words: null, wordsState: 'reading', headline: '' }];
+      });
+      if (duplicate) continue;
       try {
         const { width, height, data, image } = await pixelsOf(file);
         const read = readPixels({ width, height, data });
