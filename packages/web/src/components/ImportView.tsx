@@ -105,18 +105,12 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  // One card per file, always: a file already being read is not read again, and
-  // every update is a functional set keyed by id, so a stale array captured
-  // before an await can never append a second, half-built card.
-  const seen = useRef(new Set<string>());
+  // One selection is one card. The card is created with an id and every later
+  // update is a functional set keyed by that id, so a stale array captured
+  // before an await cannot append a second, half-built card. No dedupe pass:
+  // one write per id needs no second guard to fight with.
   const read = useCallback(async (list: File[]) => {
-    const fresh = list.filter((f) => {
-      const key = `${f.name}:${f.size}:${f.lastModified}`;
-      if (seen.current.has(key)) return false;
-      seen.current.add(key);
-      return true;
-    });
-    for (const file of fresh) {
+    for (const file of list) {
       const id = `${file.name}-${file.size}-${file.lastModified}`;
       setBusy(true);
       setFiles((all) => [...all, { id, name: file.name, media: '', read: EMPTY_READ, words: null, wordsState: 'reading', headline: '' }]);
