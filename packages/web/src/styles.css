@@ -280,3 +280,34 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
 .listing-icon { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: #0b0b12; font-weight: 800; }
 .listing-strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
 .shelf-canvas { max-height: 62vh; width: auto; }
+
+/* Upload: drop a screenshot, read the screen, start a set from it. */
+.import { padding: 24px; max-width: 1100px; margin: 0 auto; }
+.drop {
+  border: 1.5px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+  padding: 44px 24px;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.drop.dragging { border-color: var(--accent, #7c5cff); background: rgba(124, 92, 255, 0.08); }
+.drop strong { font-size: 17px; }
+.drop span { color: rgba(255, 255, 255, 0.55); font-size: 13px; }
+.import-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 20px 0 8px; font-size: 13px; color: rgba(255,255,255,0.7); }
+.import-note { font-size: 12.5px; color: rgba(255,255,255,0.6); background: rgba(255,255,255,0.04); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; line-height: 1.5; }
+.import-note code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 5px; }
+.import-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.import-card { background: rgba(255,255,255,0.03); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.import-card img { width: 100%; border-radius: 10px; display: block; background: #000; max-height: 420px; object-fit: contain; }
+.import-broken { padding: 40px 0; text-align: center; color: rgba(255,255,255,0.5); font-size: 12px; }
+.import-meta { display: flex; flex-direction: column; gap: 6px; }
+.swatches { display: flex; gap: 6px; }
+.swatches span { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14); }
+.import-crop { margin: 0; font-size: 11.5px; color: rgba(255,255,255,0.55); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 11.5px; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid transparent; color: inherit; cursor: pointer; }
+.chip.active { border-color: var(--accent, #7c5cff); background: rgba(124, 92, 255, 0.18); }

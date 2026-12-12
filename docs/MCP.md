@@ -183,10 +183,43 @@ the raw number behind it, so a disagreement can be argued with numbers.
 {"before":41,"after":64,"steps":[{"screen":3,"score":67,"now":73,"theme":"aurora","layout":"hero-top","tried":240}]}
 ```
 
-`improve_set` searches themes, layouts and shorter copy per screen, but it
-judges every candidate by what it does to the whole set with the other screens
-held still. Optimising each screen on its own makes the deck incoherent: two
-screens jump to 100, the rest stay put, and the rhythm penalty eats the gain.
+`improve_set` searches themes and layouts per screen, but it judges every
+candidate by what it does to the whole set with the other screens held still.
+Optimising each screen on its own makes the deck incoherent: two screens jump
+to 100, the rest stay put, and the rhythm penalty eats the gain. It never
+rewrites the author's copy: a headline that is too long for a layout shows up
+as a copy-load note, so shortening it stays the author's decision.
+
+Two rules keep the search honest. A screen whose headline was cut with an
+ellipsis scores zero, and because a set scores at its weakest screen, one cut
+headline sinks the whole set: good contrast and a tidy word count cannot
+rescue words that are gone. And a candidate has to gain at least
+`MIN_SET_GAIN` (3 points) before the search will switch a screen, so nobody
+comes back to a reshuffled composition for a point they cannot see at 157px.
+
+## Starting from screenshots you already have
+
+`import_screenshots` reads real screenshots instead of inventing a project:
+
+```
+> import_screenshots {"files":["./raw/home.png","./raw/history.png"],"out_path":"./shots/imported.json","app":"Ledger"}
+{"wrote":"./shots/imported.json","ocr":true,"theme":"nightbus",
+ "screens":[{"screen":1,"crop":{"top":60,"bottom":98,"left":0,"right":0},
+             "palette":{"background":"#080808","ink":"#f8f8f0","accent":"#d8b880"},
+             "headline":"Oujda Sale","phrases":["Oujda Sale","Recent trips","Where to?"],"wordsRead":23}]}
+```
+
+What it reads is measured, not guessed: the palette comes from the pixels, the
+status bar and the system nav bar are cropped when there is a clear gap that
+proves they are chrome, and the theme is whichever one is closest to the colours
+actually on the screen. Copy is only ever a phrase quoted from that screen, and
+the phrases it offers are the lines whose type is biggest. Clock times, train
+numbers and other values are filtered out of the candidates, because the biggest
+word on plenty of screens is a number that would make a nonsense headline.
+
+The words come from a local Tesseract binary. When there is none, the tool says
+so in `notes`, writes no copy, and the screen starts blank: it does not
+paraphrase the app, because it cannot know what the app does.
 
 ## A real session
 

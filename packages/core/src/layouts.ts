@@ -152,7 +152,7 @@ const splitDiagonal: LayoutFn = (scene) => {
   const inkOnBand = readableInk(theme.palette.accent, '#ffffff', '#0a0a0f');
   drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: copyAlign(scene) });
   const C = contentBox(scene);
-  placeDevice(scene, { x: C.x + W * 0.04, y: H * 0.3, w: C.w - W * 0.08, h: C.y + C.h - H * 0.3 }, { tilt: -7 });
+  placeDevice(scene, { x: C.x + W * 0.09, y: H * 0.34, w: C.w - W * 0.18, h: C.y + C.h - H * 0.34 }, { tilt: -5 });
   void inkOnBand;
   void u;
 };
@@ -645,10 +645,14 @@ const quote: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
   ctx.save();
-  ctx.font = styleFont({ ...theme.typography.headline, uppercase: false }, W * 0.42);
-  ctx.fillStyle = alpha(theme.palette.accent, 0.22);
-  ctx.textBaseline = 'top';
-  ctx.fillText('\u201C', P - W * 0.03, H * 0.02);
+  // Drawn as two shapes rather than as the character: the bundled headline
+  // fonts have no U+201C, so the glyph came out as two empty boxes.
+  const mh = W * 0.1;
+  const mw = W * 0.055;
+  ctx.fillStyle = alpha(theme.palette.accent, 0.3);
+  for (const dx of [0, W * 0.075]) {
+    fillRoundRect(ctx, P + dx, H * 0.045, mw, mh, mw * 0.42, alpha(theme.palette.accent, 0.3));
+  }
   ctx.restore();
 
   drawCopy(scene, { x: P + W * 0.02, y: H * 0.2, w: W - P * 2 - W * 0.04, h: H * 0.26 }, { align: 'left', maxHeadlineLines: 4, headlineScale: 1.05 });

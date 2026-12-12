@@ -68,6 +68,22 @@ out/
   shotforge-set.zip
 ```
 
+## Upload screenshots you already have
+
+The editor has an **Upload** view: drop screenshots straight off a phone and it
+reads each one. It crops the status bar and the system nav bar, takes the palette
+from the pixels, picks the closest theme, and starts a set from the screens you
+dropped. The words on the screen are read by OCR, loaded on demand; when it
+cannot load, the card says the words were not read rather than inventing copy.
+Click a phrase the OCR found to use it as that screen's headline.
+
+From a terminal, with a local Tesseract, the same read also measures the type
+size of each line, so it can offer the biggest phrases first:
+
+```
+npx tsx packages/agent/src/cli.ts import --out shots/imported.json --app "Ledger" raw/home.png raw/history.png
+```
+
 ## MCP server
 
 ```bash

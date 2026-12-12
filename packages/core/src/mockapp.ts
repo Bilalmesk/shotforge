@@ -116,10 +116,13 @@ function row(ctx: Ctx, W: number, x: number, y: number, w: number, h: number, p:
   text(ctx, amount, x + w * 0.95, y + h * 0.5, w * 0.04, 700, p.ink, 'right');
 }
 
-function finance(ctx: Ctx, W: number, H: number, p: MockPalette): void {
+function finance(ctx: Ctx, W: number, H: number, p: MockPalette, variant = 0): void {
   ctx.fillStyle = p.bg;
   ctx.fillRect(0, 0, W, H);
   statusBar(ctx, W, p, 1);
+  if (variant === 1) return financeAccounts(ctx, W, H, p);
+  if (variant === 2) return financeInsights(ctx, W, H, p);
+  if (variant === 3) return financeDetail(ctx, W, H, p);
   text(ctx, 'Ledger', W * 0.07, H * 0.125, W * 0.052, 700, p.ink);
   text(ctx, 'October', W * 0.07, H * 0.165, W * 0.034, 500, p.muted);
 
@@ -152,6 +155,74 @@ function finance(ctx: Ctx, W: number, H: number, p: MockPalette): void {
     text(ctx, s, W * 0.07, y + H * 0.022, W * 0.03, 400, p.muted);
     text(ctx, a, W * 0.93, y, W * 0.036, 600, a.startsWith('+') ? p.accent2 : p.ink, 'right');
   });
+  tabBar(ctx, W, H, p);
+}
+
+/** A second view of the same app: the accounts list, without the balance card. */
+function financeAccounts(ctx: Ctx, W: number, H: number, p: MockPalette): void {
+  text(ctx, 'Accounts', W * 0.07, H * 0.125, W * 0.058, 700, p.ink);
+  text(ctx, '6 linked, 4 shared', W * 0.07, H * 0.165, W * 0.034, 500, p.muted);
+  const names: [string, string, string, string][] = [
+    ['Everyday', '\u2022\u2022\u2022\u2022 4417', '$8,240', p.accent],
+    ['Savings', '4.6% APY', '$14,900', p.accent2],
+    ['Rent', 'Due in 6 days', '-$1,850', '#ffb020'],
+    ['Joint', 'Shared with Sam', '$3,120', p.accent],
+    ['Travel fund', 'Goal $5,000', '$4,410', p.accent2],
+    ['Card', '\u2022\u2022\u2022\u2022 9021', '-$412', '#ff7a90'],
+  ];
+  names.forEach(([t, s, a, c], i) => {
+    row(ctx, W, W * 0.06, H * 0.2 + i * H * 0.098, W * 0.88, H * 0.082, p, t, s, a, c);
+  });
+  text(ctx, 'Total $28,408', W * 0.07, H * 0.82, W * 0.042, 700, p.ink);
+  tabBar(ctx, W, H, p);
+}
+
+/** A third view: the month in categories, drawn as bars. */
+function financeInsights(ctx: Ctx, W: number, H: number, p: MockPalette): void {
+  text(ctx, 'October', W * 0.07, H * 0.125, W * 0.058, 700, p.ink);
+  text(ctx, 'Spent $3,180 of $4,200', W * 0.07, H * 0.165, W * 0.034, 500, p.muted);
+  const cats: [string, number, string][] = [
+    ['Rent', 0.92, p.accent],
+    ['Groceries', 0.61, p.accent2],
+    ['Transport', 0.38, '#ffb020'],
+    ['Fun', 0.24, '#ff7a90'],
+    ['Bills', 0.18, p.accent],
+  ];
+  cats.forEach(([label, v, c], i) => {
+    const y = H * 0.24 + i * H * 0.088;
+    text(ctx, label, W * 0.07, y, W * 0.038, 600, p.ink);
+    fillRoundRect(ctx, W * 0.07, y + H * 0.016, W * 0.86, H * 0.022, H * 0.011, alpha(p.ink, 0.07));
+    fillRoundRect(ctx, W * 0.07, y + H * 0.016, W * 0.86 * v, H * 0.022, H * 0.011, c);
+    text(ctx, `${Math.round(v * 100)}%`, W * 0.93, y, W * 0.034, 700, p.muted, 'right');
+  });
+  sparkline(ctx, W * 0.07, H * 0.72, W * 0.86, H * 0.1, p.accent2, 4.2);
+  text(ctx, 'Twelve months of history', W * 0.07, H * 0.85, W * 0.034, 500, p.muted);
+  tabBar(ctx, W, H, p);
+}
+
+/** A fourth view: one transaction, opened. */
+function financeDetail(ctx: Ctx, W: number, H: number, p: MockPalette): void {
+  text(ctx, 'Transaction', W * 0.07, H * 0.125, W * 0.052, 700, p.ink);
+  fillRoundRect(ctx, W * 0.06, H * 0.18, W * 0.88, H * 0.2, W * 0.06, p.surface);
+  text(ctx, '-$1,850.00', W * 0.5, H * 0.235, W * 0.09, 700, p.ink, 'center');
+  text(ctx, 'Rent \u00b7 October', W * 0.5, H * 0.29, W * 0.036, 500, p.muted, 'center');
+  fillRoundRect(ctx, W * 0.28, H * 0.315, W * 0.44, H * 0.042, H * 0.021, alpha(p.accent2, 0.2));
+  text(ctx, 'Paid', W * 0.5, H * 0.336, W * 0.032, 700, p.accent2, 'center');
+  const facts: [string, string][] = [
+    ['From', 'Everyday \u2022\u2022\u2022\u2022 4417'],
+    ['Date', '1 October, 09:12'],
+    ['Category', 'Housing'],
+    ['Repeat', 'Every month'],
+  ];
+  facts.forEach(([k, v], i) => {
+    const y = H * 0.44 + i * H * 0.072;
+    text(ctx, k, W * 0.07, y, W * 0.033, 500, p.muted);
+    text(ctx, v, W * 0.93, y, W * 0.033, 600, p.ink, 'right');
+    ctx.fillStyle = alpha(p.ink, 0.07);
+    ctx.fillRect(W * 0.07, y + H * 0.03, W * 0.86, 1);
+  });
+  text(ctx, 'Split with Sam', W * 0.07, H * 0.75, W * 0.038, 600, p.ink);
+  text(ctx, 'Sam owes you $925', W * 0.07, H * 0.785, W * 0.033, 400, p.muted);
   tabBar(ctx, W, H, p);
 }
 
@@ -345,11 +416,11 @@ function music(ctx: Ctx, W: number, H: number, p: MockPalette): void {
 }
 
 /** Draw a plausible app screen so demos, tests and the gallery need no assets. */
-export function drawMockApp(ctx: Ctx, W: number, H: number, kind: MockAppKind = 'finance'): void {
+export function drawMockApp(ctx: Ctx, W: number, H: number, kind: MockAppKind = 'finance', variant = 0): void {
   const p = PALETTES[kind];
   switch (kind) {
     case 'finance':
-      finance(ctx, W, H, p);
+      finance(ctx, W, H, p, variant);
       break;
     case 'habits':
       habits(ctx, W, H, p);

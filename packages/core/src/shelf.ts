@@ -298,12 +298,20 @@ export interface SetScore {
 
 const WEIGHTS = { headline: 1.2, contrast: 1, subject: 1, copyLoad: 0.8 } as const;
 
+/** How much a re-composition has to gain before the search will switch a
+ * screen. Below this the change is churn: the author has to review a new
+ * composition for a point or two that nobody can see at 157px. */
+export const MIN_SET_GAIN = 3;
+
 /** A set scores at its weakest screen, with a small penalty for rhythm. */
 export function scoreSet(screens: ScreenScore[], rhythmPenalty = 0): SetScore {
   if (!screens.length) return { screens, score: 0, weakest: 0, notes: ['no screens'] };
   // The weights only decide which metric owns a screen; the set then takes the
   // weakest screen. An average would hide the one screen nobody can read.
   const weighted = screens.map((s) => {
+    // A screen that cut its own headline cannot be rescued by good contrast or
+    // a tidy word count: the words are gone. It sinks the set to zero.
+    if (s.scores.fits === 0 || s.metrics.truncated) return 0;
     const parts: [number, number][] = [
       [s.scores.headline, WEIGHTS.headline],
       [s.scores.contrast, WEIGHTS.contrast],

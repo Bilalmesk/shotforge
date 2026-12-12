@@ -195,12 +195,12 @@ export async function writeJson(file: string, value: unknown): Promise<void> {
 }
 
 /** Draw a mock app screen into a PNG data URL, for demos and tests. */
-export async function mockScreenDataUrl(kind: 'finance' | 'habits' | 'recipes' | 'music', width = 1179): Promise<string> {
+export async function mockScreenDataUrl(kind: 'finance' | 'habits' | 'recipes' | 'music', width = 1179, variant = 0): Promise<string> {
   const { drawMockApp } = await import('@shotforge/core');
   const height = Math.round((width * 2556) / 1179);
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d') as unknown as Ctx;
-  drawMockApp(ctx, width, height, kind);
+  drawMockApp(ctx, width, height, kind, variant);
   const png = canvas.encodeSync('png');
   return `data:image/png;base64,${png.toString('base64')}`;
 }

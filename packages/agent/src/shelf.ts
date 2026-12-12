@@ -18,6 +18,7 @@ import {
   resolveCopy,
   rhythmPenalty,
   scoreScreen,
+  MIN_SET_GAIN,
   scoreSet,
   shelfTarget,
   type Box,
@@ -258,7 +259,7 @@ export async function improveSet(
           const { metrics, score } = await measureScreenAtShelf(probe, candidateScreen, target, locale, width, index);
           tried++;
           const setScore = setScoreOf(metrics, score.scores);
-          if (setScore > bestScore) {
+          if (setScore >= bestScore + MIN_SET_GAIN) {
             bestScore = setScore;
             best = { candidate: { themeId, layout, headline: copy.headline, subhead: copy.subhead }, metrics, scores: score.scores };
           }

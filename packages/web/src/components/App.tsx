@@ -4,6 +4,7 @@ import ScreenList from './ScreenList';
 import Stage from './Stage';
 import Inspector from './Inspector';
 import ShelfView, { ListingView, ScoreRail } from './ShelfView';
+import ImportView from './ImportView';
 import type { ShelfAnalysis } from '../shelf';
 import { downloadBlob } from '../host';
 
@@ -12,9 +13,9 @@ export type Tab = 'theme' | 'copy' | 'screen' | 'export';
 export default function App() {
   const editor = useEditor();
   const [tab, setTab] = useState<Tab>('theme');
-  const [view, setView] = useState<'design' | 'shelf' | 'listing'>(() => {
+  const [view, setView] = useState<'design' | 'shelf' | 'listing' | 'import'>(() => {
     const requested = new URLSearchParams(window.location.search).get('view');
-    return requested === 'shelf' || requested === 'listing' ? requested : 'design';
+    return requested === 'shelf' || requested === 'listing' || requested === 'import' ? requested : 'design';
   });
   const [analysis, setAnalysis] = useState<ShelfAnalysis | null>(null);
 
@@ -74,9 +75,9 @@ export default function App() {
           aria-label="Project name"
         />
         <div className="view-switch" role="tablist" aria-label="Studio view">
-          {(['design', 'shelf', 'listing'] as const).map((v) => (
+          {(['design', 'shelf', 'listing', 'import'] as const).map((v) => (
             <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>
-              {v === 'design' ? 'Design' : v === 'shelf' ? 'Shelf' : 'Listing'}
+              {v === 'design' ? 'Design' : v === 'shelf' ? 'Shelf' : v === 'listing' ? 'Listing' : 'Upload'}
             </button>
           ))}
         </div>
@@ -123,9 +124,13 @@ export default function App() {
         <main className="work single">
           <ShelfView editor={editor} onAnalysis={setAnalysis} />
         </main>
-      ) : (
+      ) : view === 'listing' ? (
         <main className="work single">
           <ListingView editor={editor} />
+        </main>
+      ) : (
+        <main className="work single">
+          <ImportView onDone={() => setView('design')} />
         </main>
       )}
       <ScoreRail analysis={analysis} />

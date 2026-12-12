@@ -8,8 +8,10 @@ import { shelfRender } from '../packages/agent/src/shelf.ts';
 const base = TARGETS_BY_ID['appstore-iphone-6.9'];
 const W = 157, Z = 4;
 const project = demoProject();
-const shot = await mockScreenDataUrl('finance', 1179);
-for (const s of project.screens) s.media = { src: shot };
+// Each screen of the fixture shows its own view of the app, so the strip is a
+// set of four screens rather than the same screen four times.
+const shots = await Promise.all([0, 1, 2, 3].map((v) => mockScreenDataUrl('finance', 1179, v)));
+project.screens.forEach((s, i) => { s.media = { src: shots[i] }; });
 
 const before = await analyzeProject(project, base, 'en', W);
 const run = await improveSet(project, base, 'en', W, 240);

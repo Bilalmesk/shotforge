@@ -16,6 +16,7 @@ import {
   type StoreTarget,
 } from '@shotforge/core';
 import { createCanvas } from '@napi-rs/canvas';
+import { importScreenshots } from './import.js';
 import {
   exportBundle,
   mockScreenDataUrl,
@@ -106,6 +107,25 @@ async function cmdValidate(): Promise<void> {
 }
 
 /** Build the site gallery: one image per theme plus three full sets. */
+async function cmdImport(): Promise<void> {
+  const out = flag('out');
+  const files = args.slice(1).filter((a) => !a.startsWith('--') && a !== out);
+  if (!out || files.length === 0) throw new Error('import needs --out <project.json> and at least one screenshot path');
+  const result = await importScreenshots(files, {
+    name: flag('name'),
+    app: flag('app'),
+    useOcr: !args.includes('--no-ocr'),
+  });
+  await writeJson(out, result.project);
+  console.log(`theme      ${result.project.themeId}`);
+  for (const [i, s] of result.screens.entries()) {
+    const words = s.read.lines.length;
+    console.log(`screen ${i + 1}   ${path.basename(s.file)}  crop top ${s.read.crop.top} bottom ${s.read.crop.bottom}  ${words} words  headline "${result.project.screens[i]?.copy.en?.headline ?? ''}"`);
+  }
+  for (const note of result.notes) console.log(`note       ${note}`);
+  console.log(`wrote      ${out}`);
+}
+
 async function cmdExamples(): Promise<void> {
   const outDir = flag('out', 'web/public/gallery') as string;
   await mkdir(outDir, { recursive: true });
@@ -185,6 +205,7 @@ function help(): void {
   shotforge validate  --project project.json
   shotforge themes
   shotforge targets
+  shotforge import    --out project.json shot1.png [shot2.png ...] [--app "App"] [--no-ocr]
   shotforge examples  [--out web/public/gallery]
   shotforge mcp       (starts the MCP server on stdio)
 `);
@@ -206,6 +227,9 @@ async function main(): Promise<void> {
       break;
     case 'validate':
       await cmdValidate();
+      break;
+    case 'import':
+      await cmdImport();
       break;
     case 'examples':
       await cmdExamples();

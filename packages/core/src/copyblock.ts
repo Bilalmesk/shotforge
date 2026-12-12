@@ -1,4 +1,4 @@
-import { alpha } from './color.js';
+import { alpha, readableInk } from './color.js';
 import { drawChip } from './decor.js';
 import { drawTextBlock, fitText, styleFont } from './text.js';
 import { familyFor } from './typography.js';
@@ -92,7 +92,14 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   let y = anchor === 'bottom' ? rect.y + rect.h - blockHeight : rect.y;
 
   if (badgeText) {
-    const chip = opts.badgeStyle ?? { bg: alpha(theme.palette.accent, 0.16), ink: theme.palette.accent };
+    // The badge is small type at shelf size. A tint of the accent behind accent
+    // ink vanished on themes where the two are close, so the chip is solid and
+    // its ink is chosen for contrast against it.
+    const chip =
+      opts.badgeStyle ?? {
+        bg: theme.palette.accent,
+        ink: readableInk(theme.palette.accent, '#ffffff', '#0a0a0f'),
+      };
     const badgeFamily = familyFor(typo.badge, badgeText);
     ctx.font = `700 ${badgeSize}px "${badgeFamily}", sans-serif`;
     const w = ctx.measureText(badgeText).width + badgeSize * 1.7;

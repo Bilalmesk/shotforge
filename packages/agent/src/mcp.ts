@@ -35,6 +35,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { loadImageFromSource } from './host.js';
 import { exportBundle, readJson, registerFonts, renderScreenImage, writeJson } from './host.js';
 import { analyzeProject, improveSet, shelfRender } from './shelf.js';
+import { importScreenshots } from './import.js';
 import { SHELF_WIDTHS } from '@shotforge/core';
 
 const server = new McpServer({ name: 'shotforge', version: '0.1.0' });
@@ -903,6 +904,46 @@ server.registerTool(
         steps: run.steps.map((s) => ({ screen: s.screen, score: s.before, now: s.after, theme: s.best.themeId, layout: s.best.layout, headline: s.best.headline, tried: s.tried })),
         notes: run.after.notes,
         wrote: out_path ?? null,
+      });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'import_screenshots',
+  {
+    title: 'Start a set from screenshots you already have',
+    description:
+      'Read real screenshots and build a set from them: the palette comes from the pixels, the status bar and system nav bar are cropped off, the theme is the one closest to the colours found, and each screen starts on a verbatim phrase read off that screen. Needs a Tesseract binary for the words; without one it says so and writes no copy rather than inventing any.',
+    inputSchema: {
+      files: z.array(z.string()).min(1).describe('Screenshot paths, in the order you think they go'),
+      out_path: z.string().optional().describe('Where to write the project JSON'),
+      app: z.string().optional().describe('App name for the set'),
+      name: z.string().optional().describe('Set name'),
+      ocr: z.boolean().optional().describe('Set false to skip OCR and read only the pixels'),
+    },
+  },
+  async ({ files, out_path, app, name, ocr }) => {
+    try {
+      const result = await importScreenshots(files, { name, app, useOcr: ocr ?? true });
+      if (out_path) await writeJson(out_path, result.project);
+      return ok({
+        wrote: out_path ?? null,
+        ocr: result.ocr,
+        theme: result.project.themeId,
+        notes: result.notes,
+        screens: result.screens.map((s, i) => ({
+          screen: i + 1,
+          file: s.file,
+          crop: s.read.crop,
+          palette: s.read.palette,
+          headline: result.project.screens[i]?.copy.en?.headline ?? '',
+          phrases: s.phrases,
+          wordsRead: s.read.lines.length,
+          bands: s.read.bands.length,
+        })),
       });
     } catch (error) {
       return fail(error);
