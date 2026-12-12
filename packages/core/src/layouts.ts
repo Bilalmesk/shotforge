@@ -191,9 +191,14 @@ const splitDiagonal: LayoutFn = (scene) => {
 const posterType: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  drawCopy(scene, { x: P, y: H * 0.058, w: W - P * 2, h: H * 0.26 }, { align: copyAlign(scene), maxHeadlineLines: 3, headlineScale: 1.22 });
+  paintStageField(scene, { core: { x: 0.5, y: 0.94 }, reach: 1.3, power: 0.85 });
+  const copy = drawCopy(
+    scene,
+    { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
+    { align: copyAlign(scene), maxHeadlineLines: 4, headlineScale: STAGE_LADDER.headline * 1.1 },
+  );
 
-  const panelY = H * 0.5;
+  const panelY = Math.max(H * 0.5, H * STAGE_LADDER.copyTop + copy.height + H * STAGE_LADDER.gap);
   const g = ctx.createLinearGradient(0, panelY, W, H);
   g.addColorStop(0, theme.palette.accent);
   g.addColorStop(1, mix(theme.palette.accent, theme.palette.accentAlt, 0.85));
@@ -211,7 +216,8 @@ const posterType: LayoutFn = (scene) => {
   ctx.fillRect(0, panelY, W, H - panelY);
 
   const C = contentBox(scene);
-  placeDevice(scene, { x: C.x + W * 0.12, y: H * 0.34, w: C.w - W * 0.24, h: C.y + C.h - H * 0.34 });
+  const devTop = Math.max(panelY + H * 0.02, H * 0.34);
+  placeDevice(scene, { x: C.x + W * 0.12, y: devTop, w: C.w - W * 0.24, h: C.y + C.h + H * STAGE_LADDER.bleed - devTop }, { align: 'bottom', shadow: 0 });
 };
 
 /** 5. Device inside a floating card, cropped by the card edge. */
@@ -534,11 +540,18 @@ export function paintFeatureGraphic(scene: Scene): void {
 const bigNumber: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  drawCopy(scene, { x: P, y: H * 0.06, w: W * 0.74, h: H * 0.2 }, { align: 'left', maxHeadlineLines: 2 });
+  paintStageField(scene, { core: { x: 0.5, y: 0.9 }, reach: 1.2, power: 0.9 });
+  const copy = drawCopy(
+    scene,
+    { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
+    { align: 'left', maxHeadlineLines: 4, headlineScale: STAGE_LADDER.headline },
+  );
+  const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
   const C = contentBox(scene);
   const devX = W * 0.36;
   const devW = C.x + C.w - W * 0.36;
-  placeDevice(scene, { x: mirrorX(scene, devX, devW), y: H * 0.24, w: devW, h: C.y + C.h - H * 0.24 }, { tilt: -3 });
+  const devTop = Math.max(copyBottom + H * STAGE_LADDER.gap, H * 0.24);
+  placeDevice(scene, { x: mirrorX(scene, devX, devW), y: devTop, w: devW, h: C.y + C.h + H * STAGE_LADDER.bleed - devTop }, { align: 'bottom', tilt: -3, shadow: 0 });
 
   // The statistic belongs to the screen, not the theme: a layout must never
   // invent a number for someone's app. No stat in the copy, nothing drawn.
@@ -579,19 +592,29 @@ const bigNumber: LayoutFn = (scene) => {
 const doubleDevice: LayoutFn = (scene) => {
   const { ctx, W, H, theme } = scene;
   const P = pad(scene);
-  drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.19 }, { align: copyAlign(scene), maxHeadlineLines: 2 });
+  paintStageField(scene, { core: { x: 0.5, y: 0.86 }, reach: 1.25, power: 0.95 });
+  const copy = drawCopy(
+    scene,
+    { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
+    { align: copyAlign(scene), maxHeadlineLines: 4, headlineScale: STAGE_LADDER.headline },
+  );
+  const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
+  const gap = H * STAGE_LADDER.gap;
 
   const C = contentBox(scene);
+  const bottom = C.y + C.h + H * STAGE_LADDER.bleed;
   // Back device: left of the pair, sitting lower. Both stay on the grid.
+  const backTop = Math.max(copyBottom + gap + H * 0.08, H * 0.44);
   placeDevice(
     scene,
-    { x: C.x, y: H * 0.44, w: C.w * 0.54, h: C.y + C.h - H * 0.44 },
+    { x: C.x, y: backTop, w: C.w * 0.54, h: bottom - backTop },
     { tilt: -6, align: 'bottom', shadow: 0.7, frame: { shadow: 'soft' } },
   );
+  const frontTop = Math.max(copyBottom + gap, H * 0.36);
   placeDevice(
     scene,
-    { x: C.x + C.w * 0.42, y: H * 0.36, w: C.w * 0.58, h: C.y + C.h - H * 0.36 },
-    { tilt: 4, align: 'bottom' },
+    { x: C.x + C.w * 0.42, y: frontTop, w: C.w * 0.58, h: bottom - frontTop },
+    { tilt: 4, align: 'bottom', shadow: 0 },
   );
 };
 
@@ -675,10 +698,17 @@ const quote: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
   ctx.save();
-  drawCopy(scene, { x: P + W * 0.02, y: H * 0.2, w: W - P * 2 - W * 0.04, h: H * 0.26 }, { align: 'left', maxHeadlineLines: 4, headlineScale: 1.05 });
+  paintStageField(scene, { core: { x: 0.3, y: 0.86 }, reach: 1.2, power: 0.9 });
+  const copy = drawCopy(
+    scene,
+    { x: P + W * 0.02, y: H * STAGE_LADDER.copyTop, w: W - P * 2 - W * 0.04, h: H * STAGE_LADDER.copyBox },
+    { align: 'left', maxHeadlineLines: 4, headlineScale: STAGE_LADDER.headline },
+  );
+  const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
   const C = contentBox(scene);
   const qDevW = C.w * 0.72;
-  placeDevice(scene, { x: mirrorX(scene, C.x + C.w * 0.28, qDevW), y: H * 0.44, w: qDevW, h: C.y + C.h - H * 0.44 }, { tilt: -4 });
+  const qTop = Math.max(copyBottom + H * STAGE_LADDER.gap, H * 0.44);
+  placeDevice(scene, { x: mirrorX(scene, C.x + C.w * 0.28, qDevW), y: qTop, w: qDevW, h: C.y + C.h + H * STAGE_LADDER.bleed - qTop }, { align: 'bottom', tilt: -4, shadow: 0 });
   void u;
 };
 
@@ -890,32 +920,103 @@ const bandStack: LayoutFn = (scene) => {
  * and its top is a falloff, because a shape whose boundary you can see reads as
  * a card sitting behind another card, not as depth.
  */
-const stage: LayoutFn = (scene) => {
-  const { ctx, W, H, theme } = scene;
-  const P = pad(scene);
-
-  // The field first, under everything: an elliptical pool of the theme's accent
-  // painted over the whole card so no edge exists anywhere, brightest behind the
-  // top of the phone. It is drawn before the copy so the type never sits in the
-  // light's wash.
-  const top = H * 0.27;
-  const field = ctx.createRadialGradient(W / 2, top + H * 0.10, 0, W / 2, top + H * 0.10, W * 1.02);
-  field.addColorStop(0, alpha(mix(theme.palette.bg, theme.palette.accent, 0.55), 0.9));
-  field.addColorStop(0.45, alpha(mix(theme.palette.bg, theme.palette.accent, 0.22), 0.5));
-  field.addColorStop(0.8, alpha(mix(theme.palette.bg, theme.palette.accent, 0.08), 0.18));
-  field.addColorStop(1, alpha(theme.palette.bg, 0));
-  ctx.fillStyle = field;
-  ctx.fillRect(0, 0, W, H);
-
-  const copy = drawCopy(scene, { x: P, y: H * 0.05, w: W - P * 2, h: H * 0.28 }, { align: copyAlign(scene) });
-  const copyBottom = H * 0.05 + copy.height;
-  const deviceTop = Math.max(copyBottom + H * 0.05, H * 0.27);
-
-  // The phone stands in the light: its base runs past the bottom of the card,
-  // so it is not sitting on a surface inside the frame.
-  const bottom = H * 1.04;
-  placeDevice(scene, { x: 0, y: deviceTop, w: W, h: bottom - deviceTop }, { align: 'bottom', shadow: 0 });
+/**
+ * The type ladder for the stage family, in one place. Every card on any stage
+ * composition reads its headline size, its copy block and the air under the copy
+ * from here, so the ladder is one change rather than one per theme.
+ */
+export const STAGE_LADDER = {
+  /** Headline multiplier over the theme's own type scale. */
+  headline: 1.06,
+  /** Top of the copy block, as a fraction of card height. */
+  copyTop: 0.05,
+  /** Height the copy block may use, as a fraction of card height. */
+  copyBox: 0.3,
+  /** Designed air between the copy block and the top of the phone. */
+  gap: 0.022,
+  /** How far the phone runs past the bottom edge of the card. */
+  bleed: 0.16,
 };
+
+type StageField = {
+  /** Centre of the light, in card fractions. */
+  core: { x: number; y: number };
+  /** Reach of the light, as a multiple of the card width. */
+  reach: number;
+  /** How hard the core burns. 1 is the reference. */
+  power?: number;
+};
+
+type StageVariant = {
+  field: StageField;
+  copy?: 'left' | 'center';
+  device?: { side?: 'left' | 'center' | 'right'; scale?: number; tilt?: number; inset?: number };
+};
+
+/**
+ * The field: an elliptical pool of the theme's own accent, painted over the whole
+ * card so no boundary exists anywhere. Its core sits below the copy block, so the
+ * type keeps the darker upper field and the light belongs to the phone. The inner
+ * radius is where the pool starts, which is why the copy is never washed.
+ */
+function paintStageField(scene: Scene, field: StageField): void {
+  const { ctx, W, H, theme } = scene;
+  const cx = W * field.core.x;
+  const cy = H * field.core.y;
+  const r0 = H * 0.34;
+  const r1 = Math.max(r0 + W * 0.6, W * field.reach);
+  const power = field.power ?? 1;
+  const g = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
+  g.addColorStop(0, alpha(mix(theme.palette.bg, theme.palette.accent, 0.62), 0.92 * power));
+  g.addColorStop(0.45, alpha(mix(theme.palette.bg, theme.palette.accent, 0.26), 0.55 * power));
+  g.addColorStop(0.78, alpha(mix(theme.palette.bg, theme.palette.accent, 0.1), 0.2 * power));
+  g.addColorStop(1, alpha(theme.palette.bg, 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/**
+ * One composition, eight settings of the light. Every variant keeps the four
+ * things the bar asks for: the field has no edge, the phone is large and runs
+ * past the frame so it stands in the light, the copy owns the darker upper field,
+ * and the type ladder comes from STAGE_LADDER.
+ */
+function stageVariant(v: StageVariant): LayoutFn {
+  return (scene) => {
+    const { W, H } = scene;
+    const P = pad(scene);
+    paintStageField(scene, v.field);
+    const align = v.copy ?? copyAlign(scene);
+    const copy = drawCopy(
+      scene,
+      { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
+      { align, headlineScale: STAGE_LADDER.headline },
+    );
+    const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
+    const top = copyBottom + H * STAGE_LADDER.gap;
+    const bottom = H * (1 + STAGE_LADDER.bleed);
+    const side = v.device?.side ?? 'center';
+    // An inset keeps a tilted phone's bezel inside the card: a tilt fitted to the
+    // full width slices the frame on the card edge, which reads as a crop error.
+    const inset = v.device?.inset ?? 0;
+    const boxW = (side === 'center' ? W : W * 0.84) - W * inset * 2;
+    const boxX = (side === 'left' ? 0 : side === 'right' ? W - boxW - W * inset * 2 : 0) + W * inset;
+    placeDevice(
+      scene,
+      { x: boxX, y: top, w: boxW, h: bottom - top },
+      { align: 'bottom', scale: v.device?.scale ?? 1, tilt: v.device?.tilt, shadow: 0 },
+    );
+  };
+}
+
+const stage = stageVariant({ field: { core: { x: 0.5, y: 0.74 }, reach: 0.95 } });
+const stageLeft = stageVariant({ field: { core: { x: 0.26, y: 0.7 }, reach: 0.9 }, device: { side: 'right', inset: 0.03 } });
+const stageRight = stageVariant({ field: { core: { x: 0.74, y: 0.7 }, reach: 0.9 }, device: { side: 'left', inset: 0.03 } });
+const stageLow = stageVariant({ field: { core: { x: 0.5, y: 0.96 }, reach: 1.05, power: 1.1 } });
+const stageTilt = stageVariant({ field: { core: { x: 0.56, y: 0.68 }, reach: 0.92 }, device: { tilt: -5, inset: 0.045 } });
+const stageWide = stageVariant({ field: { core: { x: 0.5, y: 0.8 }, reach: 1.35 }, copy: 'center' });
+const stageArc = stageVariant({ field: { core: { x: 0.5, y: 0.86 }, reach: 1.5, power: 0.9 } });
+const stageEdge = stageVariant({ field: { core: { x: 0.14, y: 0.84 }, reach: 1.1, power: 1.05 }, device: { side: 'right', inset: 0.03 } });
 
 export const LAYOUTS: Record<LayoutId, LayoutFn> = {
   'hero-top': heroTop,
@@ -942,6 +1043,13 @@ export const LAYOUTS: Record<LayoutId, LayoutFn> = {
   halo,
   'band-stack': bandStack,
   stage,
+  'stage-left': stageLeft,
+  'stage-right': stageRight,
+  'stage-low': stageLow,
+  'stage-tilt': stageTilt,
+  'stage-wide': stageWide,
+  'stage-arc': stageArc,
+  'stage-edge': stageEdge,
 };
 
 export const LAYOUT_LABELS: Record<LayoutId, string> = {
@@ -968,7 +1076,14 @@ export const LAYOUT_LABELS: Record<LayoutId, string> = {
   plinth: 'Device on a lit shelf, panel behind it',
   halo: 'Phone on a lit stage, copy hanging off the bottom',
   'band-stack': 'Colour band carries the copy, the phone breaks out of it',
-  stage: 'Phone on a lit panel with a type ladder above it',
+  stage: 'Phone standing in a field of light, copy above it',
+  'stage-left': 'Field of light off the left, phone to the right',
+  'stage-right': 'Field of light off the right, phone to the left',
+  'stage-low': 'Light rising from the bottom edge under the phone',
+  'stage-tilt': 'Phone tilted a few degrees inside the field',
+  'stage-wide': 'Broad field, centred copy, a larger phone',
+  'stage-arc': 'Wide arc of light across the lower card',
+  'stage-edge': 'Light pooled in the bottom corner, phone across it',
 };
 
 /** Paint the composed scene for a portrait target. */

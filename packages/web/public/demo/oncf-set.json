@@ -1,1 +1,180 @@
-{"version":1,"name":"ONCF Live demo set","app":{"name":"ONCF Live","tagline":""},"themeId":"plinthnight","device":"iphone-6.9","locales":[{"code":"en","label":"English"},{"code":"es","label":"Espa\u00f1ol"},{"code":"de","label":"Deutsch"},{"code":"ja","label":"\u65e5\u672c\u8a9e"}],"defaultLocale":"en","screens":[{"id":"scr-mxkb68wd-1","copy":{"en":{"headline":"Look up any journey before you go","badge":"ONCF LIVE"}},"media":{"src":"demo/oncf-1.jpg"},"themeId":"plinthnight","layout":"plinth","claim":{"text":"Look up any journey before you go","strength":"supported"}},{"id":"scr-mxkb68wd-2","copy":{"en":{"headline":"Your next trains from Oujda, all in one place","badge":"ONCF LIVE"}},"media":{"src":"demo/oncf-2.jpg"},"themeId":"plinthnight","layout":"plinth","claim":{"text":"Your next trains from Oujda, all in one place","strength":"strong"}},{"id":"scr-mxkb68wd-3","copy":{"en":{"headline":"Watch the train move, with speed and the next stop","badge":"ONCF LIVE"}},"media":{"src":"demo/oncf-3.jpg"},"themeId":"plinthnight","layout":"plinth","claim":{"text":"Watch the train move, with speed and the next stop","strength":"strong"}},{"id":"scr-mxkb68wd-4","copy":{"en":{"headline":"Zoom into the line and see exactly where you are","badge":"ONCF LIVE"}},"media":{"src":"demo/oncf-4.jpg"},"themeId":"plinthnight","layout":"plinth","claim":{"text":"Zoom into the line and see exactly where you are","strength":"supported"}},{"id":"scr-mxkb68wd-5","copy":{"en":{"headline":"Speed, the next stop and how long until you get there","badge":"ONCF LIVE"}},"media":{"src":"demo/oncf-5.jpg"},"themeId":"plinthnight","layout":"plinth","claim":{"text":"Speed, the next stop and how long until you get there","strength":"strong"}},{"id":"scr-mxkb68wd-6","copy":{"en":{"headline":"An unofficial companion for Morocco\u2019s rail network","badge":"ONCF LIVE"}},"media":{"src":"demo/oncf-6.jpg"},"themeId":"plinthnight","layout":"plinth","claim":{"text":"An unofficial companion for Morocco\u2019s rail network","strength":"weak"}},{"id":"scr-mxkb68wd-7","copy":{"en":{"headline":"Set an alarm for your stop and stop watching the map","badge":"ONCF LIVE"}},"media":{"src":"demo/oncf-7.jpg"},"themeId":"plinthnight","layout":"plinth","claim":{"text":"Set an alarm for your stop and stop watching the map","strength":"strong"}},{"id":"scr-mxkb68wd-8","copy":{"en":{"headline":"The whole line, every stop, from the first station to the last","badge":"ONCF LIVE"}},"media":{"src":"demo/oncf-8.jpg"},"themeId":"plinthnight","layout":"plinth","claim":{"text":"The whole line, every stop, from the first station to the last","strength":"supported"}}],"settings":{"showFrame":true,"grain":0.35,"numbering":false}}
+{
+  "version": 1,
+  "name": "ONCF Live demo set",
+  "app": {
+    "name": "ONCF Live",
+    "tagline": ""
+  },
+  "themeId": "plinthnight",
+  "device": "iphone-6.9",
+  "locales": [
+    {
+      "code": "en",
+      "label": "English"
+    },
+    {
+      "code": "es",
+      "label": "Español"
+    },
+    {
+      "code": "de",
+      "label": "Deutsch"
+    },
+    {
+      "code": "ja",
+      "label": "日本語"
+    }
+  ],
+  "defaultLocale": "en",
+  "screens": [
+    {
+      "id": "scr-mxkb68wd-1",
+      "copy": {
+        "en": {
+          "headline": "Look up any journey before you go",
+          "badge": "ONCF LIVE"
+        }
+      },
+      "media": {
+        "src": "demo/oncf-1.jpg"
+      },
+      "themeId": "plinthnight",
+      "layout": "stage",
+      "claim": {
+        "text": "Look up any journey before you go",
+        "strength": "supported"
+      }
+    },
+    {
+      "id": "scr-mxkb68wd-2",
+      "copy": {
+        "en": {
+          "headline": "Your next trains from Oujda, all in one place",
+          "badge": "ONCF LIVE"
+        }
+      },
+      "media": {
+        "src": "demo/oncf-2.jpg"
+      },
+      "themeId": "plinthnight",
+      "layout": "stage",
+      "claim": {
+        "text": "Your next trains from Oujda, all in one place",
+        "strength": "strong"
+      }
+    },
+    {
+      "id": "scr-mxkb68wd-3",
+      "copy": {
+        "en": {
+          "headline": "Watch the train move, with speed and the next stop",
+          "badge": "ONCF LIVE"
+        }
+      },
+      "media": {
+        "src": "demo/oncf-3.jpg"
+      },
+      "themeId": "plinthnight",
+      "layout": "stage",
+      "claim": {
+        "text": "Watch the train move, with speed and the next stop",
+        "strength": "strong"
+      }
+    },
+    {
+      "id": "scr-mxkb68wd-4",
+      "copy": {
+        "en": {
+          "headline": "Zoom into the line and see exactly where you are",
+          "badge": "ONCF LIVE"
+        }
+      },
+      "media": {
+        "src": "demo/oncf-4.jpg"
+      },
+      "themeId": "plinthnight",
+      "layout": "stage",
+      "claim": {
+        "text": "Zoom into the line and see exactly where you are",
+        "strength": "supported"
+      }
+    },
+    {
+      "id": "scr-mxkb68wd-5",
+      "copy": {
+        "en": {
+          "headline": "Speed, the next stop and how long until you get there",
+          "badge": "ONCF LIVE"
+        }
+      },
+      "media": {
+        "src": "demo/oncf-5.jpg"
+      },
+      "themeId": "plinthnight",
+      "layout": "stage",
+      "claim": {
+        "text": "Speed, the next stop and how long until you get there",
+        "strength": "strong"
+      }
+    },
+    {
+      "id": "scr-mxkb68wd-6",
+      "copy": {
+        "en": {
+          "headline": "An unofficial companion for Morocco’s rail network",
+          "badge": "ONCF LIVE"
+        }
+      },
+      "media": {
+        "src": "demo/oncf-6.jpg"
+      },
+      "themeId": "plinthnight",
+      "layout": "stage",
+      "claim": {
+        "text": "An unofficial companion for Morocco’s rail network",
+        "strength": "weak"
+      }
+    },
+    {
+      "id": "scr-mxkb68wd-7",
+      "copy": {
+        "en": {
+          "headline": "Set an alarm for your stop and stop watching the map",
+          "badge": "ONCF LIVE"
+        }
+      },
+      "media": {
+        "src": "demo/oncf-7.jpg"
+      },
+      "themeId": "plinthnight",
+      "layout": "stage",
+      "claim": {
+        "text": "Set an alarm for your stop and stop watching the map",
+        "strength": "strong"
+      }
+    },
+    {
+      "id": "scr-mxkb68wd-8",
+      "copy": {
+        "en": {
+          "headline": "The whole line, every stop, from the first station to the last",
+          "badge": "ONCF LIVE"
+        }
+      },
+      "media": {
+        "src": "demo/oncf-8.jpg"
+      },
+      "themeId": "plinthnight",
+      "layout": "stage",
+      "claim": {
+        "text": "The whole line, every stop, from the first station to the last",
+        "strength": "supported"
+      }
+    }
+  ],
+  "settings": {
+    "showFrame": true,
+    "grain": 0.35,
+    "numbering": false
+  }
+}

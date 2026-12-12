@@ -91,7 +91,14 @@ export type LayoutId =
   | 'plinth'
   | 'halo'
   | 'band-stack'
-  | 'stage';
+  | 'stage'
+  | 'stage-left'
+  | 'stage-right'
+  | 'stage-low'
+  | 'stage-tilt'
+  | 'stage-wide'
+  | 'stage-arc'
+  | 'stage-edge';
 
 export type FontFamily =
   | 'Inter'

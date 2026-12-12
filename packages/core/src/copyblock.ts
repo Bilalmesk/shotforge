@@ -108,6 +108,11 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   const blockHeight =
     (badgeText ? badgeH + gap * 0.6 : 0) + headSize * headStyle.lineHeight * headFit.lines.length + (subFit ? gap * 0.7 + subHeight : 0);
   let y = anchor === 'bottom' ? rect.y + rect.h - blockHeight : rect.y;
+  // The height the caller gets is the height actually drawn: the estimate above
+  // is computed from the fit's line count, and a final fit can wrap to one line
+  // more. A layout places its device off this number, so a short report is a
+  // device on top of the last line.
+  const blockStart = y;
 
   if (badgeText) {
     // The badge is small type at shelf size. A tint of the accent behind accent
@@ -162,7 +167,7 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   }
 
   ctx.restore();
-  const result = { height: blockHeight, headlineSize: head.fontSize, lines: head.lines };
+  const result = { height: Math.max(blockHeight, y - blockStart), headlineSize: head.fontSize, lines: head.lines };
   copySink?.(result);
   return result;
 }
