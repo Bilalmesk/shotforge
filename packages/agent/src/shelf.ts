@@ -229,7 +229,9 @@ export async function improveSet(
   for (const index of indices) {
     const screen = working.screens[index]!;
     const baseCopy = resolveCopy(project, screen, locale);
-    const layoutIds = Object.keys(LAYOUTS) as LayoutId[];
+    // split-diagonal's angled field reads as a clipping bug at shelf size, so
+    // the search does not offer it. It stays available to authors by hand.
+    const layoutIds = (Object.keys(LAYOUTS) as LayoutId[]).filter((id) => id !== 'split-diagonal');
     // The copy is the author's. The search re-composes; it does not rewrite
     // their words. A headline that is too long shows up as a copy-load note
     // instead, so the fix is a decision they make.

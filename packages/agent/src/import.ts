@@ -17,6 +17,7 @@ import {
   nearestTheme,
   readPixels,
   withWords,
+  isPhraseLike,
   type OcrWord,
   type Project,
   type Rgba,
@@ -129,12 +130,28 @@ export async function readScreenshot(path: string, useOcr = true): Promise<Impor
  * what the hero screen is; it is reported as a suggestion and the author can
  * reorder. Copy is a verbatim phrase from each screen, or blank.
  */
+/**
+ * The headline candidate for one screen: the biggest phrase in the header area
+ * rather than anything inside a list, because a row of a list ("Oujda Sale")
+ * is a piece of the app's data, not its identity.
+ */
+function headlineFor(screen: ImportedScreen): string {
+  const header = screen.read.lines.filter((l) => l.y < screen.read.size.height * 0.25 && isPhraseLike(l.text));
+  const pick = [...header].sort((a, b) => b.height - a.height)[0] ?? null;
+  if (pick) return pick.text;
+  return screen.phrases[0] ?? '';
+}
+
 export async function importScreenshots(paths: string[], opts: { name?: string; app?: string; useOcr?: boolean } = {}): Promise<ImportResult> {
   const screens: ImportedScreen[] = [];
   for (const p of paths) screens.push(await readScreenshot(p, opts.useOcr ?? true));
 
   const notes: string[] = [];
-  const theme = nearestTheme(screens[0]!.read, THEMES.map((t) => ({ id: t.id, palette: { bg: t.palette.bg, ink: t.palette.ink, accent: t.palette.accent } })));
+  // A phone app is usually one flat colour behind the content. A theme with a
+  // gradient background puts a visible seam behind it, so prefer solid ones.
+  const candidates = THEMES.filter((t) => (t.background?.kind ?? 'solid') === 'solid');
+  const pool = candidates.length ? candidates : THEMES;
+  const theme = nearestTheme(screens[0]!.read, pool.map((t) => ({ id: t.id, palette: { bg: t.palette.bg, ink: t.palette.ink, accent: t.palette.accent } })));
   notes.push(`palette from the screenshot matched the "${theme}" theme`);
 
   const order = screens
@@ -157,7 +174,7 @@ export async function importScreenshots(paths: string[], opts: { name?: string; 
       themeId: theme,
       layout: 'hero-top' as const,
       media: { src: s.media },
-      copy: { en: { headline: s.phrases[0] ?? '' } },
+      copy: { en: { headline: headlineFor(s) } },
     })),
   });
 
