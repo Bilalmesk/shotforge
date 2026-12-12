@@ -107,8 +107,27 @@ const heroTop: LayoutFn = (scene) => {
   // the poster empty between the words and the phone.
   const copyBottom = H * 0.07 + copy.height;
   const top = Math.max(H * 0.20, Math.min(H * 0.46, copyBottom + H * 0.055));
-  const bottom = Math.min(C.y + C.h, H * 0.968);
+  const bottom = Math.min(C.y + C.h, H * 0.955);
+  // The phone stands on the frame instead of floating in it: a cast shadow on
+  // the floor under it, and a hairline ground line so the eye has a surface to
+  // read the shadow against.
+  const ground = bottom;
+  const shadow = ctx.createRadialGradient(W / 2, ground, 0, W / 2, ground, W * 0.40);
+  shadow.addColorStop(0, alpha('#000000', 0.38));
+  shadow.addColorStop(1, alpha('#000000', 0));
+  ctx.save();
+  ctx.translate(0, ground);
+  ctx.scale(1, 0.13);
+  ctx.fillStyle = shadow;
+  ctx.fillRect(-W, -W * 0.4, W * 3, W * 0.8);
+  ctx.restore();
   placeDevice(scene, { x: C.x, y: top, w: C.w, h: bottom - top });
+  ctx.strokeStyle = alpha(mix(theme.palette.bg, '#FFFFFF', 0.4), 0.22);
+  ctx.lineWidth = Math.max(1, W * 0.0014);
+  ctx.beginPath();
+  ctx.moveTo(C.x, ground + H * 0.004);
+  ctx.lineTo(C.x + C.w, ground + H * 0.004);
+  ctx.stroke();
   if (theme.options?.floorGlow !== false) {
     // The glow is the background's own hue lifted a step, not a second colour:
     // mixing the accent in here put a magenta pool under a purple field, which
