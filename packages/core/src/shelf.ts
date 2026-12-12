@@ -295,6 +295,18 @@ export function scoreScreen(metrics: ScreenMetrics): ScreenScore {
   return { metrics, scores, score: Math.round(score) };
 }
 
+/**
+ * Readability at shelf size, with copy load left out.
+ *
+ * The set architect asks one question of a screen: can a person read it where
+ * the install decision is made. A support line that makes the poster wordy is a
+ * copy note, not an unreadable screen, so it must not sink the verdict the way
+ * a headline the size of a comma does.
+ */
+export function readabilityScore(score: ScreenScore): number {
+  return Math.round(Math.min(score.scores.headline, score.scores.contrast, score.scores.subject, score.scores.fits));
+}
+
 export interface SetScore {
   screens: ScreenScore[];
   /** Weighted minimum, not an average: one unreadable screen sinks the set. */

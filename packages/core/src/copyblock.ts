@@ -93,6 +93,14 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
     headSize = Math.max(26 * scale, allowed / (headFit.lines.length * headStyle.lineHeight));
   }
 
+  // Whatever size the block ends up at, it is the size at which the words fit
+  // the width in the line budget. Without this last fit the block draws at a
+  // size chosen for a taller rect and cuts the last line at shelf size.
+  const finalFit = fitText(ctx, copy.headline, headStyle, rect.w, maxLines, {
+    scale: scale * (headSize / Math.max(1, headFit.fontSize)),
+  });
+  headSize = Math.min(headSize, finalFit.fontSize);
+
   const blockHeight =
     (badgeText ? badgeH + gap * 0.6 : 0) + headSize * headStyle.lineHeight * headFit.lines.length + (subFit ? gap * 0.7 + subHeight : 0);
   let y = anchor === 'bottom' ? rect.y + rect.h - blockHeight : rect.y;

@@ -36,7 +36,7 @@ import { loadImageFromSource } from './host.js';
 import { exportBundle, readJson, registerFonts, renderScreenImage, writeJson } from './host.js';
 import { analyzeProject, improveSet, measureScreenAtShelf, shelfRender } from './shelf.js';
 import { importScreenshots } from './import.js';
-import { SHELF_WIDTHS, architectSet } from '@shotforge/core';
+import { SHELF_WIDTHS, architectSet, readabilityScore } from '@shotforge/core';
 import type { ArchitectScreen, ClaimStrength } from '@shotforge/core';
 
 const server = new McpServer({ name: 'shotforge', version: '0.1.0' });
@@ -951,7 +951,7 @@ server.registerTool(
         candidates.push({
           index: i + 1,
           label: (screen.copy?.[loc]?.headline || screen.copy?.[project.defaultLocale]?.headline || `screen ${i + 1}`).slice(0, 60),
-          shelfScore: score.score,
+          shelfScore: readabilityScore(score),
           inkCoverage: metrics.inkCoverage,
           truncated: metrics.truncated,
           claim: claim ? { text: claim.text, strength: claim.strength as ClaimStrength } : undefined,
