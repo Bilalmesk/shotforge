@@ -78,7 +78,7 @@ function cropToDataUrl(image: HTMLImageElement, read: ScreenshotRead): string {
  * than the bundle, so the studio stays small; when it fails to load the caller
  * shows the truth, which is that the words were not read.
  */
-async function ocrLines(file: File): Promise<{ words: string[] | null; note?: string }> {
+async function ocrLines(file: File): Promise<{ words: string[] | null; headline?: string; note?: string }> {
   try {
     const url = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
     const mod: any = await import(/* @vite-ignore */ url);
@@ -89,17 +89,46 @@ async function ocrLines(file: File): Promise<{ words: string[] | null; note?: st
     const worker = await T.createWorker('eng');
     try {
       const { data } = await worker.recognize(file);
-      const lines = String(data?.text ?? '')
+      const lines: string[] = String(data?.text ?? '')
         .split('\n')
         .map((l: string) => l.replace(/\s+/g, ' ').trim())
         .filter((l: string) => l.length > 1 && /[a-z]/i.test(l));
-      return { words: lines.length ? lines : null };
+      return { words: lines.length ? lines : null, headline: headlineFrom(data) };
     } finally {
       await worker.terminate?.();
     }
   } catch (error) {
     return { words: null, note: 'the OCR engine could not be loaded here, so the words on this screen were not read' };
   }
+}
+
+/**
+ * Which read line, if any, is the headline.
+ *
+ * Only one that stands clearly above the rest in height: the poster's own
+ * hierarchy is the evidence, and a screenshot with no hierarchy has no
+ * headline to copy. Guessing here is worse than leaving it blank, because a
+ * wrong headline lands on the poster and has to be noticed and cleared.
+ */
+export function headlineFrom(data: any): string | undefined {
+  const raw = Array.isArray(data?.lines) ? data.lines : [];
+  const measured = raw
+    .map((line: any) => {
+      const text = String(line?.text ?? '').replace(/\s+/g, ' ').trim();
+      const height = Number(line?.bbox?.y1 ?? 0) - Number(line?.bbox?.y0 ?? 0);
+      const confidence = Number(line?.confidence ?? 0);
+      return { text, height, confidence };
+    })
+    .filter((l: any) => l.height > 0 && l.text.length > 1 && /[a-z]/i.test(l.text) && l.confidence >= 60)
+    .sort((a: any, b: any) => b.height - a.height);
+  if (measured.length < 2) return undefined;
+  const [first, second] = measured;
+  // 1.35x is the point where the difference reads as a title over body text
+  // rather than as two lines of the same block at slightly different sizes.
+  if (first.height < second.height * 1.35) return undefined;
+  const words = first.text.split(' ').filter(Boolean);
+  if (words.length < 2 || words.length > 12) return undefined;
+  return first.text;
 }
 
 export default function ImportView({ editor, onDone }: { editor: Editor; onDone: () => void }) {
@@ -130,11 +159,11 @@ export default function ImportView({ editor, onDone }: { editor: Editor; onDone:
         const { width, height, data, image } = await pixelsOf(file);
         const read = readPixels({ width, height, data });
         const media = cropToDataUrl(image, read);
-        const { words, note } = await ocrLines(file);
+        const { words, headline: readHeadline, note } = await ocrLines(file);
         setFiles((all) =>
           all.map((x) =>
             x.id === id
-              ? { ...x, media, read, words, wordsState: words ? 'done' : 'unavailable', wordsNote: note, headline: words?.[0] ?? '' }
+              ? { ...x, media, read, words, wordsState: words ? 'done' : 'unavailable', wordsNote: note, headline: readHeadline ?? '' }
               : x,
           ),
         );
@@ -260,6 +289,11 @@ export default function ImportView({ editor, onDone }: { editor: Editor; onDone:
                       {n}
                     </p>
                   ))}
+                  {f.wordsState === 'done' && (
+                    <p className="import-crop">
+                      headline: {f.headline ? <b>{f.headline}</b> : <em>none clear, tap a line below</em>}
+                    </p>
+                  )}
                   {f.wordsState === 'reading' && <p className="import-crop">reading the words…</p>}
                   {f.wordsState === 'unavailable' && <p className="import-crop">{f.wordsNote ?? 'no words read'}</p>}
                   {f.words && f.words.length > 0 && (
