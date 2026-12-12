@@ -100,15 +100,23 @@ function paintNumber(scene: Scene): void {
 const heroTop: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  drawCopy(scene, { x: P, y: H * 0.082, w: W - P * 2, h: H * 0.28 }, { align: copyAlign(scene) });
+  drawCopy(scene, { x: P, y: H * 0.07, w: W - P * 2, h: H * 0.26 }, { align: copyAlign(scene) });
   const C = contentBox(scene);
-  placeDevice(scene, { x: C.x, y: H * 0.38, w: C.w, h: C.y + C.h - H * 0.38 });
+  // The device starts closer to the copy and runs to just inside the bottom
+  // padding: type and phone read as one block instead of the phone looking
+  // dropped into a dead band, and the phone gets more of the frame.
+  const top = H * 0.335;
+  const bottom = Math.min(C.y + C.h, H * 0.968);
+  placeDevice(scene, { x: C.x, y: top, w: C.w, h: bottom - top });
   if (theme.options?.floorGlow !== false) {
-    const g = ctx.createRadialGradient(W / 2, H * 0.44, 0, W / 2, H * 0.44, W * 0.7);
-    g.addColorStop(0, alpha(theme.palette.accent, 0.22));
-    g.addColorStop(1, alpha(theme.palette.accent, 0));
+    // The glow comes from the theme's own field, pulled slightly toward its
+    // accent, so one hue family covers the poster instead of two clashing ones.
+    const glow = mix(theme.palette.bg, theme.palette.accent, 0.35);
+    const g = ctx.createRadialGradient(W / 2, top + (bottom - top) * 0.12, 0, W / 2, top + (bottom - top) * 0.12, W * 0.62);
+    g.addColorStop(0, alpha(glow, 0.30));
+    g.addColorStop(1, alpha(glow, 0));
     ctx.fillStyle = g;
-    ctx.fillRect(0, H * 0.24, W, H * 0.4);
+    ctx.fillRect(0, H * 0.26, W, H * 0.36);
   }
   void u;
 };

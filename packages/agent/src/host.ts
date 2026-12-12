@@ -118,6 +118,35 @@ function encode(canvas: Canvas, format: ExportFormat, quality = 95): Buffer {
 }
 
 /** Render one screen at the exact store pixel size and return the encoded image. */
+/** A set has to be identifiable on sight, so every exported image carries the
+ * name of the tool that produced it, in a small pill clear of the composition. */
+function drawToolStamp(ctx: any, width: number, height: number, text: string) {
+  const size = Math.max(14, Math.round(width * 0.017));
+  const padX = size * 0.6;
+  const padY = size * 0.42;
+  ctx.save();
+  ctx.font = `${size}px Inter, sans-serif`;
+  const w = ctx.measureText(text).width + padX * 2;
+  const h = size + padY * 2;
+  const x = width - w - width * 0.03;
+  const y = height - h - height * 0.014;
+  const r = h / 2;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + padX, y + h / 2);
+  ctx.restore();
+}
+
 export async function renderScreenImage(
   project: Project,
   screen: Screen,
@@ -130,6 +159,7 @@ export async function renderScreenImage(
   const ctx = canvas.getContext('2d') as unknown as Ctx;
   const image = await imageForScreen(screen);
   paintScreen(ctx, { project, screen, target, locale, image, index, total: project.screens.length });
+  drawToolStamp(ctx, target.width, target.height, 'made with shotforge MCP');
   return { data: encode(canvas, format), width: target.width, height: target.height };
 }
 
@@ -166,6 +196,7 @@ export async function exportBundle(
       index: job.screenIndex,
       total: project.screens.length,
     });
+    drawToolStamp(ctx, job.target.width, job.target.height, 'made with shotforge MCP');
     const data = encode(canvas, job.format);
     bytes += data.byteLength;
     const rel = path.join(job.dir, job.filename);

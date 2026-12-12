@@ -138,8 +138,40 @@ export async function readScreenshot(path: string, useOcr = true): Promise<Impor
 function headlineFor(screen: ImportedScreen): string {
   const header = screen.read.lines.filter((l) => l.y < screen.read.size.height * 0.25 && isPhraseLike(l.text));
   const pick = [...header].sort((a, b) => b.height - a.height)[0] ?? null;
-  if (pick) return pick.text;
-  return screen.phrases[0] ?? '';
+  const candidates = [pick?.text, ...screen.phrases];
+  for (const text of candidates) {
+    if (text && readsAsHeadline(text)) return text;
+  }
+  // Nothing on this screen says something a person would put on a poster. An
+  // empty headline lets the composition stand on the screenshot; a fragment
+  // would put a route number or a status word in the biggest type on the poster.
+  return '';
+}
+
+const STATUS_WORDS = /^(loading|please wait|error|retry|no connection|offline|search|settings|home|back|menu|cancel|ok)\b/i;
+
+/** A headline is a sentence a person would write, not a fragment of app chrome.
+ * Three words or more, starting with a letter, mostly letters, no leading
+ * number, and not a status word. */
+export function readsAsHeadline(text: string): boolean {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length < 8 || clean.length > 70) return false;
+  if (STATUS_WORDS.test(clean)) return false;
+  if (!/^[A-Za-z\u00c0-\u024f]/.test(clean)) return false;
+  const words = clean.split(' ').filter(Boolean);
+  if (words.length < 3) return false;
+  const letters = clean.replace(/[^A-Za-z\u00c0-\u024f]/g, '').length;
+  if (letters < clean.replace(/\s/g, '').length * 0.6) return false;
+  if (/\d{1,2}:\d{2}/.test(clean)) return false;
+  return true;
+}
+
+/** Loading, empty and error states are not screens: a poster that leads with a
+ * spinner says nothing about the app. */
+function isPlaceholderScreen(screen: ImportedScreen): boolean {
+  const words = screen.read.lines.map((l) => l.text).join(' ').toLowerCase();
+  if (/loading|please wait|no connection|something went wrong|try again/.test(words)) return true;
+  return screen.read.lines.length < 4 && screen.read.density < 0.05;
 }
 
 export async function importScreenshots(paths: string[], opts: { name?: string; app?: string; useOcr?: boolean } = {}): Promise<ImportResult> {
@@ -154,11 +186,27 @@ export async function importScreenshots(paths: string[], opts: { name?: string; 
   const theme = nearestTheme(screens[0]!.read, pool.map((t) => ({ id: t.id, palette: { bg: t.palette.bg, ink: t.palette.ink, accent: t.palette.accent } })));
   notes.push(`palette from the screenshot matched the "${theme}" theme`);
 
-  const order = screens
+  // Drop loading and error screens when there is something real to show.
+  const usable = screens.filter((s) => !isPlaceholderScreen(s));
+  const kept = usable.length >= 2 ? usable : screens;
+  if (kept.length < screens.length) {
+    notes.push(`${screens.length - kept.length} screen(s) dropped: they show a loading, empty or error state rather than content`);
+  }
+  const order = kept
     .map((s, i) => ({ i, weight: (s.read.lines[0]?.height ?? 0) * (s.read.density + 0.1) }))
     .sort((a, b) => b.weight - a.weight)
     .map((o) => o.i);
-  const ordered = order.map((i) => screens[i]!);
+  const ordered = order.map((i) => kept[i]!);
+
+  // The same fragment must never be the headline on two screens.
+  const seen = new Set<string>();
+  const headlines = ordered.map((s) => {
+    const text = headlineFor(s);
+    if (!text) return '';
+    if (seen.has(text.toLowerCase())) return '';
+    seen.add(text.toLowerCase());
+    return text;
+  });
   if (order.some((v, i) => v !== i)) notes.push('screens reordered by how much type they carry; treat the order as a suggestion');
   notes.push(
     screens.some((s) => s.read.ocr === 'done')
@@ -170,11 +218,11 @@ export async function importScreenshots(paths: string[], opts: { name?: string; 
     name: opts.name ?? 'Imported set',
     appName: opts.app ?? 'Your app',
     themeId: theme,
-    screens: ordered.map((s) => ({
+    screens: ordered.map((s, i) => ({
       themeId: theme,
       layout: 'hero-top' as const,
       media: { src: s.media },
-      copy: { en: { headline: headlineFor(s) } },
+      copy: { en: { headline: headlines[i] ?? '' } },
     })),
   });
 
