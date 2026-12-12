@@ -79,7 +79,15 @@ export type LayoutId =
   | 'duotone-strip'
   | 'tilt-stack'
   | 'spotlight'
-  | 'ribbon';
+  | 'ribbon'
+  | 'big-number'
+  | 'double-device'
+  | 'arch'
+  | 'timeline'
+  | 'quote'
+  | 'duo-panel'
+  | 'stack-peek'
+  | 'frame-inset';
 
 export type FontFamily = 'Inter' | 'Space Grotesk' | 'Instrument Serif' | 'Archivo Black' | 'JetBrains Mono' | 'Manrope';
 
@@ -203,6 +211,13 @@ export interface Copy {
   headline: string;
   subhead?: string;
   badge?: string;
+  /** A single statistic the layout may feature. Only drawn when you set it, so
+   * a screenshot never claims a number you did not write. */
+  stat?: string;
+  /** What that statistic counts, shown under it. */
+  statLabel?: string;
+  /** Up to three stop labels for route-style layouts (timeline). */
+  stops?: string[];
 }
 
 export interface ScreenMedia {

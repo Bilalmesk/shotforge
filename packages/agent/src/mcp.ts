@@ -207,7 +207,7 @@ server.registerTool(
   'set_screen_copy',
   {
     title: 'Set screen copy',
-    description: 'Set the headline, support line or badge for one screen in one language.',
+    description: 'Set the headline, support line, badge, featured statistic or route stops for one screen in one language.',
     inputSchema: {
       path: z.string(),
       screen: z.number().int().min(1).describe('1-based screen number'),
@@ -215,16 +215,21 @@ server.registerTool(
       headline: z.string().optional(),
       subhead: z.string().optional(),
       badge: z.string().optional(),
+      stat: z.string().optional().describe('The statistic a big-number layout features, e.g. "4". Omit to draw none.'),
+      stat_label: z.string().optional().describe('What that statistic counts, e.g. "accounts in one view"'),
+      stops: z.array(z.string()).max(3).optional().describe('Up to three stop labels for route-style layouts'),
     },
   },
-  async ({ path: file, screen, locale, headline, subhead, badge }) => {
+  async ({ path: file, screen, locale, headline, subhead, badge, stat, stat_label, stops }) => {
     try {
       const project = await load(file);
       const target = screenAt(project, screen);
       const code = locale ?? project.defaultLocale;
       const next: Project = {
         ...project,
-        screens: project.screens.map((s) => (s.id === target.id ? setCopy(s, code, { headline, subhead, badge }) : s)),
+        screens: project.screens.map((s) =>
+          s.id === target.id ? setCopy(s, code, { headline, subhead, badge, stat, statLabel: stat_label, stops }) : s,
+        ),
       };
       await writeJson(file, next);
       return ok({ path: file, screen, locale: code, copy: resolveCopy(next, target, code) });

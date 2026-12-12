@@ -333,8 +333,6 @@ const duotoneStrip: LayoutFn = (scene) => {
 const tiltStack: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  drawCopy(scene, { x: P, y: H * 0.05, w: W - P * 2, h: H * 0.2 }, { align: copyAlign(scene), maxHeadlineLines: 2 });
-
   const w = W * 0.66;
   const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
   for (let i = 2; i >= 1; i--) {
@@ -345,6 +343,7 @@ const tiltStack: LayoutFn = (scene) => {
     strokeRoundRect(ctx, -w / 2, -h / 2, w, h, 46 * u, alpha(theme.palette.accent, 0.28), 2 * u);
     ctx.restore();
   }
+  drawCopy(scene, { x: P, y: H * 0.05, w: W - P * 2, h: H * 0.2 }, { align: copyAlign(scene), maxHeadlineLines: 2 });
   drawDevice(ctx, {
     rect: { x: (W - w) / 2, y: H * 0.33, w, h },
     device: scene.device,
@@ -403,43 +402,6 @@ const ribbon: LayoutFn = (scene) => {
     },
   );
 };
-
-export const LAYOUTS: Record<LayoutId, LayoutFn> = {
-  'hero-top': heroTop,
-  'hero-bottom': heroBottom,
-  'split-diagonal': splitDiagonal,
-  'poster-type': posterType,
-  'cards-stack': cardsStack,
-  orbital,
-  magazine,
-  'grid-tiles': gridTiles,
-  'duotone-strip': duotoneStrip,
-  'tilt-stack': tiltStack,
-  spotlight,
-  ribbon,
-};
-
-export const LAYOUT_LABELS: Record<LayoutId, string> = {
-  'hero-top': 'Headline above, device rising from the bottom',
-  'hero-bottom': 'Device cropped at the top, copy on a solid band',
-  'split-diagonal': 'Angled colour field with a tilted device',
-  'poster-type': 'Poster-scale type with a device window',
-  'cards-stack': 'Device in a floating card with chips',
-  orbital: 'Device inside orbit rings',
-  magazine: 'Editorial page with rules and a serif headline',
-  'grid-tiles': 'Mosaic of screen crops',
-  'duotone-strip': 'Full-bleed duotone screen with type',
-  'tilt-stack': 'Fanned screens with a tilted front device',
-  spotlight: 'Lit stage, single device, deep shadow',
-  ribbon: 'Ribbon band carrying the copy',
-};
-
-/** Paint the composed scene for a portrait target. */
-export function paintLayout(scene: Scene, layout: LayoutId): void {
-  const fn = LAYOUTS[layout] ?? LAYOUTS['hero-top'];
-  fn(scene);
-  paintNumber(scene);
-}
 
 /** Landscape composition used for tablets: copy left, device right. */
 export function paintLandscape(scene: Scene): void {
@@ -522,4 +484,340 @@ export function paintFeatureGraphic(scene: Scene): void {
   });
   void darken;
   void lighten;
+}
+
+/** 13. One oversized statistic beside the device. */
+const bigNumber: LayoutFn = (scene) => {
+  const { ctx, W, H, u, theme } = scene;
+  const P = pad(scene);
+  drawCopy(scene, { x: P, y: H * 0.06, w: W * 0.74, h: H * 0.2 }, { align: 'left', maxHeadlineLines: 2 });
+  const dw = W * 0.66;
+  const dh = dw / (scene.device.aspect * (1 - scene.device.bezel * 2));
+  drawDevice(ctx, {
+    rect: { x: W * 0.36, y: H * 0.25, w: dw, h: dh },
+    device: scene.device,
+    frame: { ...theme.frame, tilt: -3 },
+    image: scene.image,
+    media: scene.screen.media,
+    showFrame: scene.project.settings.showFrame,
+    tint: scene.screen.media?.tint,
+  });
+
+  // The statistic belongs to the screen, not the theme: a layout must never
+  // invent a number for someone's app. No stat in the copy, nothing drawn.
+  const stat = (scene.copy.stat ?? '').trim();
+  const label = (scene.copy.statLabel ?? '').trim();
+  if (stat) {
+    const gutter = W * 0.36 - P - 10 * u;
+    const statStyle = { ...theme.typography.headline, uppercase: false };
+    let size = W * 0.22;
+    ctx.save();
+    for (let i = 0; i < 24 && size > 26 * u; i++) {
+      ctx.font = styleFont(statStyle, size);
+      if (ctx.measureText(stat).width <= gutter) break;
+      size *= 0.92;
+    }
+    ctx.fillStyle = theme.palette.accent;
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillText(stat, P, H * 0.9);
+    if (label) {
+      const labelStyle = { ...theme.typography.badge, uppercase: true };
+      let labelSize = 24 * u;
+      for (let i = 0; i < 16 && labelSize > 13 * u; i++) {
+        ctx.font = styleFont(labelStyle, labelSize);
+        if (ctx.measureText(label).width <= gutter) break;
+        labelSize *= 0.93;
+      }
+      ctx.fillStyle = alpha(theme.palette.ink, 0.72);
+      ctx.fillText(label.toUpperCase(), P + 2 * u, H * 0.945);
+    }
+    ctx.restore();
+  }
+};
+
+/** 14. Two devices, one behind the other. */
+const doubleDevice: LayoutFn = (scene) => {
+  const { ctx, W, H, theme } = scene;
+  const P = pad(scene);
+  drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.19 }, { align: copyAlign(scene), maxHeadlineLines: 2 });
+
+  const back = W * 0.5;
+  const backH = back / (scene.device.aspect * (1 - scene.device.bezel * 2));
+  drawDevice(ctx, {
+    rect: { x: W * 0.08, y: H * 0.44, w: back, h: backH },
+    device: scene.device,
+    frame: { ...theme.frame, tilt: -6, shadow: 'soft' },
+    image: scene.image,
+    media: scene.screen.media,
+    showFrame: scene.project.settings.showFrame,
+    tint: scene.screen.media?.tint,
+    shadow: 0.7,
+  });
+
+  const front = W * 0.56;
+  const frontH = front / (scene.device.aspect * (1 - scene.device.bezel * 2));
+  drawDevice(ctx, {
+    rect: { x: W * 0.4, y: H * 0.36, w: front, h: frontH },
+    device: scene.device,
+    frame: { ...theme.frame, tilt: 4 },
+    image: scene.image,
+    media: scene.screen.media,
+    showFrame: scene.project.settings.showFrame,
+    tint: scene.screen.media?.tint,
+  });
+};
+
+/** 15. Device inside an arch. */
+const arch: LayoutFn = (scene) => {
+  const { ctx, W, H, u, theme } = scene;
+  const P = pad(scene);
+  drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: 'center', maxHeadlineLines: 2 });
+
+  const ax = W * 0.13;
+  const aw = W * 0.74;
+  const top = H * 0.29;
+  const r = aw / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(ax, H + 40 * u);
+  ctx.lineTo(ax, top + r);
+  ctx.arc(ax + r, top + r, r, Math.PI, 0);
+  ctx.lineTo(ax + aw, H + 40 * u);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(ax, top, ax + aw, H);
+  g.addColorStop(0, alpha(theme.palette.accent, 0.9));
+  g.addColorStop(1, alpha(mix(theme.palette.accent, theme.palette.accentAlt, 0.8), 0.95));
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.restore();
+
+  const w = W * 0.58;
+  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
+  drawDevice(ctx, {
+    rect: { x: (W - w) / 2, y: top + r * 0.55, w, h },
+    device: scene.device,
+    frame: theme.frame,
+    image: scene.image,
+    media: scene.screen.media,
+    showFrame: scene.project.settings.showFrame,
+    tint: scene.screen.media?.tint,
+  });
+};
+
+/** 16. Horizontal route line with stops, device below. */
+const timeline: LayoutFn = (scene) => {
+  const { ctx, W, H, u, theme } = scene;
+  const P = pad(scene);
+  drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: 'left', maxHeadlineLines: 2 });
+
+  const lineY = H * 0.32;
+  ctx.save();
+  ctx.strokeStyle = alpha(theme.palette.ink, 0.28);
+  ctx.lineWidth = 2 * u;
+  ctx.beginPath();
+  ctx.moveTo(P, lineY);
+  ctx.lineTo(W - P, lineY);
+  ctx.stroke();
+  const stops = [P + 6 * u, W * 0.46, W - P - 6 * u];
+  stops.forEach((x, i) => {
+    ctx.beginPath();
+    ctx.arc(x, lineY, 9 * u, 0, Math.PI * 2);
+    ctx.fillStyle = i === 1 ? theme.palette.accent : theme.palette.bg;
+    ctx.fill();
+    ctx.strokeStyle = i === 1 ? theme.palette.accent : alpha(theme.palette.ink, 0.5);
+    ctx.stroke();
+  });
+  ctx.restore();
+  // Stop names are the author's, not the layout's.
+  const labels = (scene.copy.stops ?? []).map((s) => s.trim()).filter(Boolean).slice(0, 3);
+  labels.forEach((label, i) => {
+    const last = labels.length - 1;
+    ctx.save();
+    ctx.font = styleFont({ ...theme.typography.badge, uppercase: true }, 20 * u);
+    ctx.fillStyle = alpha(theme.palette.ink, i === 1 || last === 0 ? 0.9 : 0.5);
+    ctx.textBaseline = 'top';
+    ctx.textAlign = i === 0 ? 'left' : i === last ? 'right' : 'center';
+    const x = labels.length === 2 ? (i === 0 ? stops[0] : stops[2]) : stops[i];
+    ctx.fillText(label.toUpperCase(), x, lineY + 20 * u);
+    ctx.restore();
+  });
+
+  deviceOverflow(scene, 0.66, 0.42);
+};
+
+/** 17. Oversized quotation mark, device in the corner. */
+const quote: LayoutFn = (scene) => {
+  const { ctx, W, H, u, theme } = scene;
+  const P = pad(scene);
+  ctx.save();
+  ctx.font = styleFont({ ...theme.typography.headline, uppercase: false }, W * 0.42);
+  ctx.fillStyle = alpha(theme.palette.accent, 0.22);
+  ctx.textBaseline = 'top';
+  ctx.fillText('\u201C', P - W * 0.03, H * 0.02);
+  ctx.restore();
+
+  drawCopy(scene, { x: P + W * 0.02, y: H * 0.22, w: W - P * 2 - W * 0.04, h: H * 0.3 }, { align: 'left', maxHeadlineLines: 4, headlineScale: 1.05 });
+  const w = W * 0.62;
+  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
+  drawDevice(ctx, {
+    rect: { x: W - P - w, y: H * 0.56, w, h },
+    device: scene.device,
+    frame: { ...theme.frame, tilt: -4 },
+    image: scene.image,
+    media: scene.screen.media,
+    showFrame: scene.project.settings.showFrame,
+    tint: scene.screen.media?.tint,
+  });
+  void u;
+};
+
+/** 18. A coloured column with narrow copy, device on the seam. */
+const duoPanel: LayoutFn = (scene) => {
+  const { ctx, W, H, u, theme } = scene;
+  const P = pad(scene);
+  const colW = W * 0.44;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, theme.palette.accent);
+  g.addColorStop(1, mix(theme.palette.accent, theme.palette.accentAlt, 0.7));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, colW, H);
+  const ink = readableInk(theme.palette.accent, '#ffffff', '#0b0b12');
+
+  drawKicker(scene, scene.project.app.name, P, H * 0.07, { color: alpha(ink, 0.8), size: 22 });
+  drawCopy(
+    scene,
+    { x: P, y: H * 0.14, w: colW - P * 1.6, h: H * 0.5 },
+    { align: 'left', maxHeadlineLines: 6, headlineScale: 0.5, headlineFill: ink, subheadFill: alpha(ink, 0.78), badgeStyle: { bg: alpha(ink, 0.18), ink } },
+  );
+
+  const w = W * 0.6;
+  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
+  drawDevice(ctx, {
+    rect: { x: colW + W * 0.02, y: H * 0.28, w, h },
+    device: scene.device,
+    frame: { ...theme.frame, tilt: -3 },
+    image: scene.image,
+    media: scene.screen.media,
+    showFrame: scene.project.settings.showFrame,
+    tint: scene.screen.media?.tint,
+  });
+  void u;
+};
+
+/** 19. Three cards peeking from the bottom edge. */
+const stackPeek: LayoutFn = (scene) => {
+  const { ctx, W, H, u, theme } = scene;
+  const P = pad(scene);
+  drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: 'left', maxHeadlineLines: 2 });
+
+  const cardW = W * 0.62;
+  const cardH = H * 0.42;
+  const offsets = [
+    { x: W * 0.06, y: H * 0.42, r: -6 },
+    { x: W * 0.2, y: H * 0.5, r: -2 },
+    { x: W * 0.34, y: H * 0.58, r: 3 },
+  ];
+  offsets.forEach((o, i) => {
+    ctx.save();
+    ctx.translate(o.x + cardW / 2, o.y + cardH / 2);
+    ctx.rotate((o.r * Math.PI) / 180);
+    ctx.translate(-cardW / 2, -cardH / 2);
+    fillRoundRect(ctx, 0, 0, cardW, cardH, 34 * u, theme.palette.surface);
+    ctx.save();
+    roundRectPath(ctx, 0, 0, cardW, cardH, 34 * u);
+    ctx.clip();
+    if (scene.image) {
+      const img = scene.image;
+      const sh = img.height * 0.5;
+      drawImageCrop(ctx, img, 0, (img.height - sh) * (i / 3), img.width, sh, 0, 0, cardW, cardH);
+    }
+    ctx.restore();
+    strokeRoundRect(ctx, 0, 0, cardW, cardH, 34 * u, alpha(theme.palette.ink, 0.1), 2 * u);
+    ctx.restore();
+  });
+};
+
+/** 20. Screenshot as a framed print, copy on a band below. */
+const frameInset: LayoutFn = (scene) => {
+  const { ctx, W, H, u, theme } = scene;
+  const P = pad(scene);
+  const frame = { x: P, y: H * 0.09, w: W - P * 2, h: H * 0.56 };
+  fillRoundRect(ctx, frame.x, frame.y, frame.w, frame.h, 40 * u, theme.palette.surface);
+  const inset = 22 * u;
+  ctx.save();
+  roundRectPath(ctx, frame.x + inset, frame.y + inset, frame.w - inset * 2, frame.h - inset * 2, 26 * u);
+  ctx.clip();
+  if (scene.image) {
+    const img = scene.image;
+    const innerW = frame.w - inset * 2;
+    const innerH = frame.h - inset * 2;
+    // Contain, never crop: a framed print shows the whole screen.
+    const scale = Math.min(innerW / img.width, innerH / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    ctx.drawImage(img, frame.x + inset + (innerW - dw) / 2, frame.y + inset + (innerH - dh) / 2, dw, dh);
+  } else {
+    ctx.fillStyle = alpha(theme.palette.ink, 0.08);
+    ctx.fillRect(frame.x, frame.y, frame.w, frame.h);
+  }
+  ctx.restore();
+  strokeRoundRect(ctx, frame.x, frame.y, frame.w, frame.h, 40 * u, alpha(theme.palette.ink, 0.16), 2 * u);
+
+  const bandY = H * 0.68;
+  drawCopy(scene, { x: P, y: bandY, w: W - P * 2, h: H * 0.26 }, { align: copyAlign(scene), maxHeadlineLines: 3 });
+  void u;
+};
+
+export const LAYOUTS: Record<LayoutId, LayoutFn> = {
+  'hero-top': heroTop,
+  'hero-bottom': heroBottom,
+  'split-diagonal': splitDiagonal,
+  'poster-type': posterType,
+  'cards-stack': cardsStack,
+  orbital,
+  magazine,
+  'grid-tiles': gridTiles,
+  'duotone-strip': duotoneStrip,
+  'tilt-stack': tiltStack,
+  spotlight,
+  ribbon,
+  'big-number': bigNumber,
+  'double-device': doubleDevice,
+  arch,
+  timeline,
+  quote,
+  'duo-panel': duoPanel,
+  'stack-peek': stackPeek,
+  'frame-inset': frameInset,
+};
+
+export const LAYOUT_LABELS: Record<LayoutId, string> = {
+  'hero-top': 'Headline above, device rising from the bottom',
+  'hero-bottom': 'Device cropped at the top, copy on a solid band',
+  'split-diagonal': 'Angled colour field with a tilted device',
+  'poster-type': 'Poster-scale type with a device window',
+  'cards-stack': 'Device in a floating card with chips',
+  orbital: 'Device inside orbit rings',
+  magazine: 'Editorial page with rules and a serif headline',
+  'grid-tiles': 'Mosaic of screen crops',
+  'duotone-strip': 'Full-bleed duotone screen with type',
+  'tilt-stack': 'Fanned screens with a tilted front device',
+  spotlight: 'Lit stage, single device, deep shadow',
+  ribbon: 'Ribbon band carrying the copy',
+  'big-number': 'One oversized statistic beside the device',
+  'double-device': 'Two devices, one behind the other',
+  arch: 'Device inside an arch',
+  timeline: 'Route line with stops, device below',
+  quote: 'Oversized quotation mark with the device in the corner',
+  'duo-panel': 'Coloured column of narrow copy, device on the seam',
+  'stack-peek': 'Three cards peeking from the bottom edge',
+  'frame-inset': 'Screenshot as a framed print above a copy band',
+};
+
+/** Paint the composed scene for a portrait target. */
+export function paintLayout(scene: Scene, layout: LayoutId): void {
+  const fn = LAYOUTS[layout] ?? LAYOUTS['hero-top'];
+  fn(scene);
+  paintNumber(scene);
 }

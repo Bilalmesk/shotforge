@@ -2,7 +2,7 @@
 
 **App Store and Google Play screenshots, painted at the exact store pixel size.**
 
-Eighteen designed themes. Twelve layouts. Real per-language copy. A local-first editor that runs entirely in the browser, a CLI, and an MCP server so an agent can build the same set without touching the UI.
+Thirty-one designed themes. Twenty layouts. Real per-language copy. A local-first editor that runs entirely in the browser, a CLI, and an MCP server so an agent can build the same set without touching the UI.
 
 ```
 App Store  1320x2868  ·  1284x2778  ·  1242x2208  ·  2064x2752

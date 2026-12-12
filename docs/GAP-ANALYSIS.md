@@ -36,7 +36,7 @@ Weaknesses: Android only, free tier watermarks three exports a month, $6 for a 7
 
 ## Where shotforge is different
 
-1. **Themes are data, not templates.** A theme is one object: palette, type scale, background recipe, frame finish, decoration list, and a layout id. Adding a theme is adding an object; there is no new component, no CSS, no template editor. That is why the library can grow past eighteen without the codebase growing.
+1. **Themes are data, not templates.** A theme is one object: palette, type scale, background recipe, frame finish, decoration list, and a layout id. Adding a theme is adding an object; there is no new component, no CSS, no template editor. That is why the library can grow past thirty-one without the codebase growing.
 2. **One renderer for every surface.** The editor preview, the CLI, the ZIP export and the MCP server all call `paintScreen` with the same canvas-2D code. A preview cannot drift from an export, because the preview *is* the export at the target's pixel size.
 3. **Layouts, not recolours.** Twelve compositions (hero, cropped device, angled field, poster, floating card, orbits, editorial page, mosaic, duotone panel, fanned stack, lit stage, ribbon). Themes pair one with a palette and a type voice; the same palette across two layouts reads as two designs.
 4. **Local-first, no account.** Nothing leaves the machine. Project files are JSON you can commit and hand to an agent.
@@ -48,4 +48,4 @@ Weaknesses: Android only, free tier watermarks three exports a month, $6 for a 7
 - No direct upload to App Store Connect or Play Console (appscreens has it). shotforge stops at a ZIP organised by store/device/language.
 - No connected-canvas mode where art spans two screenshots (ParthJadhav has it).
 - No RTL shaping: the copy layer flips alignment when a locale is marked RTL, but Arabic and Hebrew need shaping-aware text layout to look native.
-- Fewer total templates than appscreens by design: eighteen themes and twelve layouts, each one looked at rendered before it shipped.
+- Fewer total templates than appscreens by design: thirty-one themes and twelve layouts, each one looked at rendered before it shipped.

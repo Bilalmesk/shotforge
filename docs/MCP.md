@@ -35,18 +35,23 @@ Register it with any MCP client (Claude Desktop, Cursor, Codex, your own loop):
 | `demo_project` | `path` | a filled four-screen demo with generated mock app art |
 | `get_project` | `path` | settings, screens, copy, image status |
 | `add_screen` | `path`, `headline`, `subhead?`, `badge?`, `image_path?`, `locale?` | the new screen |
-| `set_screen_copy` | `path`, `screen`, `locale?`, `headline?`, `subhead?`, `badge?` | resolved copy |
+| `set_screen_copy` | `path`, `screen`, `locale?`, `headline?`, `subhead?`, `badge?`, `stat?`, `stat_label?`, `stops?` | resolved copy |
 | `set_theme` | `path`, `theme`, `screen?` | theme + layout |
 | `import_screenshot` | `path`, `screen`, `image_path`, `fit?`, `zoom?` | bytes embedded |
 | `render_screen` | `path`, `screen`, `target`, `locale?`, `out_path?` | PNG path and exact dimensions |
 | `export_set` | `path`, `out_dir`, `targets?`, `locales?`, `format?` | file count, folder tree, ZIP |
 | `validate_project` | `path`, `targets?`, `locales?` | issues + how many images would be produced |
 
+`stat`, `stat_label` and `stops` feed the layouts that feature a number
+(`big-number`) or a route line (`timeline`). They are per-screen and
+per-language, and nothing is drawn when you leave them out: a layout never
+invents a figure for your app.
+
 ## A real session
 
 ```
 > list_themes
-18 themes. Aurora (hero-top), Paperlight (magazine), Neon Grid (poster-type), ...
+31 themes. Aurora (hero-top), Paperlight (magazine), Neon Grid (poster-type), ...
 
 > create_project {"path":"./shots/ledger.json","app_name":"Ledger","theme":"aurora","screens":4}
 {"path":"./shots/ledger.json","screens":[{"index":1,"headline":"Say it in one line",...}]}

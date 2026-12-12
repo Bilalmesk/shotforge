@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T08:09:09.798Z",
+  "generatedAt": "2026-12-12T08:17:38.086Z",
   "themes": [
     {
       "id": "aurora",
@@ -216,6 +216,162 @@
       ],
       "layout": "grid-tiles",
       "image": "gallery/theme-fieldnotes.jpg"
+    },
+    {
+      "id": "ledgerlight",
+      "name": "Ledger Light",
+      "mood": "One giant number, white space, and a device leaning in. Financial apps love it.",
+      "tags": [
+        "light",
+        "data",
+        "clean"
+      ],
+      "layout": "big-number",
+      "image": "gallery/theme-ledgerlight.jpg"
+    },
+    {
+      "id": "saffron",
+      "name": "Saffron",
+      "mood": "Maroon field, saffron number, heavy grotesque. Warm without going soft.",
+      "tags": [
+        "dark",
+        "warm",
+        "bold"
+      ],
+      "layout": "big-number",
+      "image": "gallery/theme-saffron.jpg"
+    },
+    {
+      "id": "twinpeaks",
+      "name": "Twin Peaks",
+      "mood": "Two devices, deep forest green, calm type. Shows a flow, not a single screen.",
+      "tags": [
+        "dark",
+        "green",
+        "product"
+      ],
+      "layout": "double-device",
+      "image": "gallery/theme-twinpeaks.jpg"
+    },
+    {
+      "id": "carbonduo",
+      "name": "Carbon Duo",
+      "mood": "Graphite and acid lime, two devices at angles. Loud and technical.",
+      "tags": [
+        "dark",
+        "industrial",
+        "bold"
+      ],
+      "layout": "double-device",
+      "image": "gallery/theme-carbonduo.jpg"
+    },
+    {
+      "id": "arcadia",
+      "name": "Arcadia",
+      "mood": "An arch of olive light around the device, serif headline. Calm, almost architectural.",
+      "tags": [
+        "light",
+        "editorial",
+        "warm"
+      ],
+      "layout": "arch",
+      "image": "gallery/theme-arcadia.jpg"
+    },
+    {
+      "id": "basilica",
+      "name": "Basilica",
+      "mood": "Terracotta arch, cream type, stone-light. Warm retail and travel.",
+      "tags": [
+        "light",
+        "warm",
+        "classic"
+      ],
+      "layout": "arch",
+      "image": "gallery/theme-basilica.jpg"
+    },
+    {
+      "id": "itinerary",
+      "name": "Itinerary",
+      "mood": "Route line with three stops, mono labels, navy and mint. Reads like a timetable.",
+      "tags": [
+        "dark",
+        "technical",
+        "transport"
+      ],
+      "layout": "timeline",
+      "image": "gallery/theme-itinerary.jpg"
+    },
+    {
+      "id": "milepost",
+      "name": "Milepost",
+      "mood": "Rust on paper with a heavy grotesque headline and a route line. Overland travel.",
+      "tags": [
+        "light",
+        "warm",
+        "bold"
+      ],
+      "layout": "timeline",
+      "image": "gallery/theme-milepost.jpg"
+    },
+    {
+      "id": "pullquote",
+      "name": "Pull Quote",
+      "mood": "A giant quotation mark and a serif line, device tucked into the corner. Editorial and quiet.",
+      "tags": [
+        "light",
+        "editorial",
+        "serif"
+      ],
+      "layout": "quote",
+      "image": "gallery/theme-pullquote.jpg"
+    },
+    {
+      "id": "broadside",
+      "name": "Broadside",
+      "mood": "Poster ink, one yellow block, a quote set in black caps. Printed, not designed.",
+      "tags": [
+        "light",
+        "brutalist",
+        "poster"
+      ],
+      "layout": "quote",
+      "image": "gallery/theme-broadside.jpg"
+    },
+    {
+      "id": "splitpanel",
+      "name": "Split Panel",
+      "mood": "A plum column of narrow copy, device across the seam. Magazine grid energy.",
+      "tags": [
+        "dark",
+        "editorial",
+        "structure"
+      ],
+      "layout": "duo-panel",
+      "image": "gallery/theme-splitpanel.jpg"
+    },
+    {
+      "id": "peekdeck",
+      "name": "Peek Deck",
+      "mood": "Three cards rising out of the bottom edge on a cool sky. Shows the app as a set.",
+      "tags": [
+        "light",
+        "layered",
+        "product"
+      ],
+      "layout": "stack-peek",
+      "image": "gallery/theme-peekdeck.jpg"
+    },
+    {
+      "id": "printroom",
+      "name": "Print Room",
+      "mood": "The screenshot as a framed print, copy on a band underneath. Quiet, gallery-ish.",
+      "tags": [
+        "light",
+        "minimal",
+        "gallery"
+      ],
+      "layout": "frame-inset",
+      "image": "gallery/theme-printroom.jpg"
     }
   ],
   "sets": [

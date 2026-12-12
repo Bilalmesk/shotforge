@@ -61,24 +61,66 @@ export function demoProject(): Project {
     screens: [
       {
         copy: {
-          en: { badge: 'Money, clear', headline: 'Every account, one quiet view', subhead: 'Balances, bills and spending without the spreadsheet.' },
-          es: { badge: 'Dinero claro', headline: 'Todas tus cuentas, en una vista', subhead: 'Saldos, facturas y gastos sin hojas de cálculo.' },
+          en: {
+            badge: 'Money, clear',
+            headline: 'Every account, one quiet view',
+            subhead: 'Balances, bills and spending without the spreadsheet.',
+            stat: '4',
+            statLabel: 'accounts in one view',
+            stops: ['Payday', 'Bills', 'Left over'],
+          },
+          es: {
+            badge: 'Dinero claro',
+            headline: 'Todas tus cuentas, en una vista',
+            subhead: 'Saldos, facturas y gastos sin hojas de cálculo.',
+            stat: '4',
+            statLabel: 'cuentas en una vista',
+            stops: ['Nómina', 'Facturas', 'Sobrante'],
+          },
         },
       },
       {
         copy: {
-          en: { badge: 'Insights', headline: 'Know where the month went', subhead: 'Automatic categories, weekly summaries, zero tagging.' },
-          es: { badge: 'Análisis', headline: 'Sabe a dónde fue el mes', subhead: 'Categorías automáticas y resúmenes semanales.' },
+          en: {
+            badge: 'Insights',
+            headline: 'Know where the month went',
+            subhead: 'Automatic categories, weekly summaries, zero tagging.',
+            stat: '12',
+            statLabel: 'months of history',
+            stops: ['Rent', 'Groceries', 'Fun'],
+          },
+          es: {
+            badge: 'Análisis',
+            headline: 'Sabe a dónde fue el mes',
+            subhead: 'Categorías automáticas y resúmenes semanales.',
+            stat: '12',
+            statLabel: 'meses de historial',
+            stops: ['Alquiler', 'Compra', 'Ocio'],
+          },
         },
       },
       {
         copy: {
-          en: { badge: 'Bills', headline: 'Never miss a due date again', subhead: 'Quiet reminders a week before anything is charged.' },
+          en: {
+            badge: 'Bills',
+            headline: 'Never miss a due date again',
+            subhead: 'Quiet reminders a week before anything is charged.',
+            stat: '7',
+            statLabel: 'days of warning',
+            stops: ['Charged', 'Reminder', 'Due'],
+          },
         },
       },
       {
         copy: {
-          en: { badge: 'Shared', headline: 'Household budgets that add up', subhead: 'Split the rent, keep the rest yours.' },
+          en: {
+            badge: 'Shared',
+            headline: 'Household budgets that add up',
+            subhead: 'Split the rent, keep the rest yours.',
+            stat: '2',
+            statLabel: 'people, one budget',
+            stops: ['Rent', 'Split', 'Settled'],
+          },
         },
       },
     ],

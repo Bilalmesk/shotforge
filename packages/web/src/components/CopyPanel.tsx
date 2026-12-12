@@ -58,6 +58,45 @@ export default function CopyPanel({ editor }: { editor: Editor }) {
       <div className="group">{field('badge')}</div>
 
       <div className="group">
+        <h3>Layout details</h3>
+        <div>
+          <label htmlFor="stat">Statistic (optional)</label>
+          <input
+            id="stat"
+            type="text"
+            value={shown.stat ?? ''}
+            onChange={(e) => actions.setCopy(selected, locale, { stat: e.target.value })}
+            placeholder="4"
+          />
+        </div>
+        <div>
+          <label htmlFor="statlabel">What it counts</label>
+          <input
+            id="statlabel"
+            type="text"
+            value={shown.statLabel ?? ''}
+            onChange={(e) => actions.setCopy(selected, locale, { statLabel: e.target.value })}
+            placeholder="accounts in one view"
+          />
+        </div>
+        <div>
+          <label htmlFor="stops">Route stops (optional)</label>
+          <input
+            id="stops"
+            type="text"
+            value={(shown.stops ?? []).join(', ')}
+            onChange={(e) =>
+              actions.setCopy(selected, locale, {
+                stops: e.target.value.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 3),
+              })
+            }
+            placeholder="Payday, Bills, Left over"
+          />
+        </div>
+        <p className="hint">Only the layouts that feature a number or a route line use these. Leave them empty and nothing is drawn.</p>
+      </div>
+
+      <div className="group">
         <h3>Add a language</h3>
         <div className="row">
           <select value={newCode} onChange={(e) => setNewCode(e.target.value)} className="grow">
