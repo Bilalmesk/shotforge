@@ -86,7 +86,7 @@ export const THEMES: Theme[] = [
     name: 'Aurora',
     mood: 'Deep indigo mesh with a lit device. The default look for consumer apps.',
     tags: ['dark', 'gradient', 'product'],
-    layout: 'hero-top',
+    layout: 'stage',
     palette: { bg: '#0b0b1f', bgAlt: '#1a1140', ink: '#f6f4ff', inkMuted: '#b8b2dd', accent: '#8b7bff', accentAlt: '#ff7ad9', surface: '#171233', surfaceInk: '#f6f4ff' },
     background: { kind: 'mesh', colors: ['#0b0b1f', '#1b1147', '#6c4bff', '#ff5cc8', '#2a1a6b'], angle: 120, intensity: 0.9 },
     typography: typo({ heading: { family: 'Inter', weight: 800 }, size: 108, tracking: -0.03 }),

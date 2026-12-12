@@ -90,7 +90,8 @@ export type LayoutId =
   | 'frame-inset'
   | 'plinth'
   | 'halo'
-  | 'band-stack';
+  | 'band-stack'
+  | 'stage';
 
 export type FontFamily =
   | 'Inter'
