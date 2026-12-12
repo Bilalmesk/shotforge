@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { THEMES, createProject, nearestTheme, readPixels, type ScreenshotRead } from '@shotforge/core';
+import { STORE_TARGETS, THEMES, TARGETS_BY_ID, createProject, nearestTheme, readPixels, type Project, type ScreenshotRead } from '@shotforge/core';
+import { downloadBlob, exportZip } from '../host';
 import type { Editor } from '../store';
 
 /**
@@ -193,6 +194,13 @@ function linesWithHeights(data: any): { text: string; y0: number; height: number
 export default function ImportView({ editor, onDone }: { editor: Editor; onDone: () => void }) {
   const [files, setFiles] = useState<ReadFile[]>([]);
   const [busy, setBusy] = useState(false);
+  // The direct path: pick a store size, press one button, get the finished
+  // screenshots as a ZIP at the store's exact pixels. The studio is still one
+  // press away, next to it, for anyone who wants to edit first.
+  const [targetId, setTargetId] = useState('appstore-iphone-6.9');
+  const [exporting, setExporting] = useState<{ done: number; total: number } | null>(null);
+  const [sent, setSent] = useState<{ name: string; bytes: number; count: number; width: number; height: number } | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
@@ -251,10 +259,18 @@ export default function ImportView({ editor, onDone }: { editor: Editor; onDone:
     return nearestTheme(first.read, THEMES.map((t) => ({ id: t.id, palette: { bg: t.palette.bg, ink: t.palette.ink, accent: t.palette.accent } })));
   }, [files]);
 
-  const useThem = () => {
+  /**
+   * Assemble the set the two buttons both use. One place, so the direct download
+   * and the studio cannot drift apart.
+   *
+   * Copy is only what the person typed on the card. When the words could not be
+   * read the headline stays empty: a store screenshot with invented copy is
+   * worse than one with no copy, because nobody notices it before shipping.
+   */
+  const assemble = useCallback((): Project | null => {
     const usable = files.filter((f) => f.media);
-    if (!usable.length) return;
-    const project = createProject({
+    if (!usable.length) return null;
+    return createProject({
       name: usable.length === 1 ? 'Imported screenshot' : 'Imported set',
       appName: 'Your app',
       themeId: theme,
@@ -264,12 +280,42 @@ export default function ImportView({ editor, onDone }: { editor: Editor; onDone:
         // Show the whole screen inside the phone. Cover crops it to fill the
         // frame, which on a landscape capture is a close-up of the middle.
         media: { src: f.media, fit: 'contain' as const },
-        copy: { en: { headline: f.headline || f.words?.[0] || '' } },
+        copy: { en: { headline: f.headline.trim() } },
       })),
     });
+  }, [files, theme]);
+
+  const useThem = () => {
+    const project = assemble();
+    if (!project) return;
     editor.actions.replace(project);
     setFiles([]);
     onDone();
+  };
+
+  /** The direct path: render the set at the chosen store's exact pixels and hand
+   * back a ZIP. No trip through the editor. */
+  const downloadNow = async () => {
+    const project = assemble();
+    const target = TARGETS_BY_ID[targetId];
+    if (!project || !target) return;
+    setExportError(null);
+    setExporting({ done: 0, total: project.screens.length });
+    try {
+      const { blob, count } = await exportZip(project, {
+        targets: [targetId],
+        locales: [project.defaultLocale],
+        format: 'png',
+        onProgress: (done, total) => setExporting({ done, total }),
+      });
+      const name = `${project.name.replace(/\s+/g, '-').toLowerCase()}-${target.width}x${target.height}.zip`;
+      downloadBlob(blob, name);
+      setSent({ name, bytes: blob.size, count, width: target.width, height: target.height });
+    } catch (error) {
+      setExportError((error as Error).message || 'the export stopped');
+    } finally {
+      setExporting(null);
+    }
   };
 
   const anyWords = files.some((f) => f.wordsState === 'unavailable');
@@ -291,7 +337,7 @@ export default function ImportView({ editor, onDone }: { editor: Editor; onDone:
       >
         <strong>Drop screenshots here</strong>
         <span>or click to choose. PNG or JPG, straight off the phone or the simulator.</span>
-        <span className="drop-next">You get a card per screenshot: its palette, the crop that takes the status bar off, and any words it can read. Then press Use these screens.</span>
+        <span className="drop-next">You get a card per screenshot: its palette, the crop that takes the status bar off, and any words it can read. Then pick a store size and press Download screenshots, or open the set in the studio to edit it first.</span>
         <input
           ref={input}
           type="file"
@@ -315,10 +361,29 @@ export default function ImportView({ editor, onDone }: { editor: Editor; onDone:
             <span>
               {files.length} screen{files.length === 1 ? '' : 's'} · palette matches the <b>{theme}</b> theme
             </span>
-            <button className="primary" onClick={useThem} disabled={busy}>
-              Use these screens
+            <label className="import-size">
+              Store size
+              <select value={targetId} onChange={(e) => setTargetId(e.currentTarget.value)} disabled={!!exporting}>
+                {STORE_TARGETS.filter((t) => t.id !== 'preview-phone').map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label} - {t.width}x{t.height}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="primary" onClick={() => void downloadNow()} disabled={busy || !!exporting}>
+              {exporting ? `Rendering ${exporting.done}/${exporting.total}` : 'Download screenshots'}
+            </button>
+            <button onClick={useThem} disabled={busy || !!exporting}>
+              Open in Studio
             </button>
           </div>
+          {sent && (
+            <p className="import-note">
+              Downloaded {sent.name}: {sent.count} PNG{sent.count === 1 ? '' : 's'} at exactly {sent.width}x{sent.height}, {(sent.bytes / 1024).toFixed(0)} KB.
+            </p>
+          )}
+          {exportError && <p className="import-note error">The download stopped: {exportError}</p>}
           {errors.length > 0 && (
             <p className="import-note error">
               {errors.length === 1 ? 'One file could not be read: ' : `${errors.length} files could not be read: `}
