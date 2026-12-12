@@ -59,6 +59,7 @@ export async function shelfRender(
   beginDeviceAudit((b) => boxes.push(b));
   let truncated = false;
   beginCopyAudit((r) => {
+    if (process.env.SF_DEBUG_COPY) console.error('COPY', JSON.stringify({ size: Math.round(r.headlineSize), lines: r.lines }));
     if (r.lines.some((l) => l.endsWith('\u2026'))) truncated = true;
   });
   paintScreen(ctx as never, { project, screen, target: shelf, locale, image, index, total: project.screens.length });

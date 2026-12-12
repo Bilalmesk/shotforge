@@ -73,8 +73,12 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   const headlineSpace = Math.max(rect.h * 0.4, rect.h - reserved);
 
   const headStyle = { ...typo.headline, font: { ...typo.headline.font, family: familyFor(typo.headline, copy.headline) } };
-  const headFit = fitText(ctx, copy.headline, headStyle, rect.w, opts.maxHeadlineLines ?? 3, { scale });
-  const maxLines = opts.maxHeadlineLines ?? 3;
+  // A long caption may take a fourth line rather than lose its last words: at
+  // shelf size the fit comes up short on three, and the cut is invisible at
+  // 1320 px and fatal at 230 px.
+  const headlineWords = copy.headline.trim().split(/\s+/).filter(Boolean).length;
+  const maxLines = opts.maxHeadlineLines ?? (headlineWords >= 7 ? 4 : 3);
+  const headFit = fitText(ctx, copy.headline, headStyle, rect.w, maxLines, { scale });
   let headSize = headFit.fontSize;
   const naturalHeight = headFit.lines.length * headSize * headStyle.lineHeight;
   if (naturalHeight < headlineSpace * 0.62) {
@@ -132,7 +136,7 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
     y,
     width: rect.w,
     align: align === 'right' ? 'right' : align,
-    maxLines: opts.maxHeadlineLines ?? 3,
+    maxLines,
     maxSize: headSize,
     // A headline may shrink to fit its box, but it may never be cut: at shelf
     // size the fit can still come up short, and an ellipsis there is the
