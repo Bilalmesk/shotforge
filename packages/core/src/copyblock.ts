@@ -16,6 +16,10 @@ export interface CopyOptions {
   anchor?: 'top' | 'bottom';
   maxHeadlineLines?: number;
   headlineScale?: number;
+  /** Absolute headline size, in card units. The composition sets this so every
+   * theme on it starts from the same rung of the ladder, instead of each theme's
+   * own base size deciding how loud the headline is. */
+  headlinePx?: number;
   showBadge?: boolean;
   showSubhead?: boolean;
   headlineFill?: string;
@@ -52,7 +56,10 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   const align = scene.rtl ? (requested === 'left' ? 'right' : requested === 'right' ? 'left' : 'center') : requested;
   const anchor = opts.anchor ?? 'top';
   const typo = theme.typography;
+  // Two scales: the block's, which sets the badge and the subhead, and the
+  // headline's own. An absolute headline size must not grow the badge with it.
   const scale = (typo.scale ?? 1) * (opts.headlineScale ?? 1);
+  const headScale = opts.headlinePx ? opts.headlinePx / Math.max(1, typo.headline.size) : scale;
   const gap = opts.gap ?? scene.W * 0.028;
   const headlineFill = opts.headlineFill ?? theme.palette.ink;
   const subheadFill = opts.subheadFill ?? theme.palette.inkMuted;
@@ -78,7 +85,7 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   // 1320 px and fatal at 230 px.
   const headlineWords = copy.headline.trim().split(/\s+/).filter(Boolean).length;
   const maxLines = opts.maxHeadlineLines ?? (headlineWords >= 7 ? 4 : 3);
-  const headFit = fitText(ctx, copy.headline, headStyle, rect.w, maxLines, { scale });
+  const headFit = fitText(ctx, copy.headline, headStyle, rect.w, maxLines, { scale: headScale });
   let headSize = headFit.fontSize;
   const naturalHeight = headFit.lines.length * headSize * headStyle.lineHeight;
   if (naturalHeight < headlineSpace * 0.62) {
@@ -87,21 +94,21 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
     // Growing the type is only allowed while the headline still fits its line
     // budget. Past that the last line gets an ellipsis, and a store headline cut
     // with "..." is a broken headline, not a tight one.
-    const check = fitText(ctx, copy.headline, headStyle, rect.w, maxLines, { scale: scale * (grown / headFit.fontSize) });
+    const check = fitText(ctx, copy.headline, headStyle, rect.w, maxLines, { scale: headScale * (grown / headFit.fontSize) });
     headSize = check.lines.length <= maxLines && check.fontSize >= grown * 0.98 ? grown : headFit.fontSize;
   }
   // Never let the block spill past the rect a layout gave us: layouts place the
   // device right after this space.
   const allowed = rect.h - reserved;
   if (headFit.lines.length * headSize * headStyle.lineHeight > allowed) {
-    headSize = Math.max(26 * scale, allowed / (headFit.lines.length * headStyle.lineHeight));
+    headSize = Math.max(26 * headScale, allowed / (headFit.lines.length * headStyle.lineHeight));
   }
 
   // Whatever size the block ends up at, it is the size at which the words fit
   // the width in the line budget. Without this last fit the block draws at a
   // size chosen for a taller rect and cuts the last line at shelf size.
   const finalFit = fitText(ctx, copy.headline, headStyle, rect.w, maxLines, {
-    scale: scale * (headSize / Math.max(1, headFit.fontSize)),
+    scale: headScale * (headSize / Math.max(1, headFit.fontSize)),
   });
   headSize = Math.min(headSize, finalFit.fontSize);
 
@@ -146,7 +153,7 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
     // A headline may shrink to fit its box, but it may never be cut: at shelf
     // size the fit can still come up short, and an ellipsis there is the
     // headline losing its words where the install decision is made.
-    minSize: Math.max(12 * scale, headSize * 0.55),
+    minSize: Math.max(12 * headScale, headSize * 0.55),
     fill: headlineFill,
   });
   y += head.height;

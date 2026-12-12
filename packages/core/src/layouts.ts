@@ -1,4 +1,4 @@
-import { alpha, darken, lighten, mix, readableInk } from './color.js';
+import { alpha, darken, lighten, luminance, mix, readableInk } from './color.js';
 import { drawCopy, drawKicker, hairline } from './copyblock.js';
 import { drawChip, paintDecor } from './decor.js';
 import { familyFor } from './typography.js';
@@ -195,7 +195,7 @@ const posterType: LayoutFn = (scene) => {
   const copy = drawCopy(
     scene,
     { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
-    { align: copyAlign(scene), maxHeadlineLines: 4, headlineScale: STAGE_LADDER.headline * 1.1 },
+    { align: copyAlign(scene), maxHeadlineLines: 4, headlinePx: STAGE_LADDER.headlinePx * 1.1 },
   );
 
   const panelY = Math.max(H * 0.5, H * STAGE_LADDER.copyTop + copy.height + H * STAGE_LADDER.gap);
@@ -544,7 +544,7 @@ const bigNumber: LayoutFn = (scene) => {
   const copy = drawCopy(
     scene,
     { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
-    { align: 'left', maxHeadlineLines: 4, headlineScale: STAGE_LADDER.headline },
+    { align: 'left', maxHeadlineLines: 4, headlinePx: STAGE_LADDER.headlinePx },
   );
   const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
   const C = contentBox(scene);
@@ -596,7 +596,7 @@ const doubleDevice: LayoutFn = (scene) => {
   const copy = drawCopy(
     scene,
     { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
-    { align: copyAlign(scene), maxHeadlineLines: 4, headlineScale: STAGE_LADDER.headline },
+    { align: copyAlign(scene), maxHeadlineLines: 4, headlinePx: STAGE_LADDER.headlinePx },
   );
   const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
   const gap = H * STAGE_LADDER.gap;
@@ -702,7 +702,7 @@ const quote: LayoutFn = (scene) => {
   const copy = drawCopy(
     scene,
     { x: P + W * 0.02, y: H * STAGE_LADDER.copyTop, w: W - P * 2 - W * 0.04, h: H * STAGE_LADDER.copyBox },
-    { align: 'left', maxHeadlineLines: 4, headlineScale: STAGE_LADDER.headline },
+    { align: 'left', maxHeadlineLines: 4, headlinePx: STAGE_LADDER.headlinePx },
   );
   const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
   const C = contentBox(scene);
@@ -926,8 +926,10 @@ const bandStack: LayoutFn = (scene) => {
  * from here, so the ladder is one change rather than one per theme.
  */
 export const STAGE_LADDER = {
-  /** Headline multiplier over the theme's own type scale. */
-  headline: 1.06,
+  /** The headline rung, in card units on a 1320-wide card. The composition sets
+   * it, not the theme, so forty-two themes share one headline size and the fit
+   * decides the rest. */
+  headlinePx: 114,
   /** Top of the copy block, as a fraction of card height. */
   copyTop: 0.05,
   /** Height the copy block may use, as a fraction of card height. */
@@ -966,10 +968,20 @@ function paintStageField(scene: Scene, field: StageField): void {
   const r0 = H * 0.34;
   const r1 = Math.max(r0 + W * 0.6, W * field.reach);
   const power = field.power ?? 1;
+  // On a pale card a mix of the card's own colour is a tint, not light: the pool
+  // has to be brighter than the card, so it is mixed toward white instead.
+  // On a pale card the accent has to carry the field: a mix of the card's own
+  // colour is a tint nobody sees, and mixing toward white washes the accent out
+  // of a card that is already nearly white. So a pale card gets a deeper accent
+  // mix, and the pool reads as light falling on paper.
+  const pale = luminance(theme.palette.bg) > 0.62;
+  const core = mix(theme.palette.bg, theme.palette.accent, pale ? 0.82 : 0.62);
+  const mid = mix(theme.palette.bg, theme.palette.accent, pale ? 0.42 : 0.26);
+  const edge = mix(theme.palette.bg, theme.palette.accent, pale ? 0.14 : 0.1);
   const g = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
-  g.addColorStop(0, alpha(mix(theme.palette.bg, theme.palette.accent, 0.62), 0.92 * power));
-  g.addColorStop(0.45, alpha(mix(theme.palette.bg, theme.palette.accent, 0.26), 0.55 * power));
-  g.addColorStop(0.78, alpha(mix(theme.palette.bg, theme.palette.accent, 0.1), 0.2 * power));
+  g.addColorStop(0, alpha(core, (pale ? 1 : 0.92) * power));
+  g.addColorStop(0.45, alpha(mid, (pale ? 0.72 : 0.55) * power));
+  g.addColorStop(0.78, alpha(edge, (pale ? 0.3 : 0.2) * power));
   g.addColorStop(1, alpha(theme.palette.bg, 0));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
@@ -990,7 +1002,7 @@ function stageVariant(v: StageVariant): LayoutFn {
     const copy = drawCopy(
       scene,
       { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
-      { align, headlineScale: STAGE_LADDER.headline },
+      { align, headlinePx: STAGE_LADDER.headlinePx },
     );
     const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
     const top = copyBottom + H * STAGE_LADDER.gap;
