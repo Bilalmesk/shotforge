@@ -360,3 +360,10 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
   .topbar > button[data-primary]::before { content: "\2193"; font-size: 14px; }
   .topbar { max-width: 100vw; box-sizing: border-box; }
 }
+
+@media (max-width: 700px) {
+  /* One column on a phone: the three-pane design grid does not fit 390. */
+  .work { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+  .work > * { min-width: 0; max-width: 100%; }
+  .screen-list { display: flex; gap: 8px; overflow-x: auto; }
+}
