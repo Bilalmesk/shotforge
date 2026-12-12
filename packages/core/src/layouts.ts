@@ -879,61 +879,42 @@ const bandStack: LayoutFn = (scene) => {
 };
 
 
-/** Stage: the phone is the subject on a lit panel, with a type ladder above it.
+/** Stage: the phone stands in a field of light, with a type ladder above it.
  *
- * This is the composition the theme pass aims at. Four things it guarantees:
- * the device takes about two thirds of the card height; there is a lit panel
- * behind it so it reads as an object in a room rather than a picture pasted on
- * a field; the shadow under it is mixed from the theme's own palette; and the
- * copy is a ladder (eyebrow, headline, support line) instead of one slab.
+ * The four things this composition guarantees, which the theme pass is aiming
+ * at everywhere: the device takes most of the card height; there is a lit field
+ * behind it so it reads as an object in a room; the light comes from somewhere
+ * rather than starting at a line; and the copy is a ladder, not a slab.
+ *
+ * The field has no edges. It bleeds off the left, right and bottom of the card
+ * and its top is a falloff, because a shape whose boundary you can see reads as
+ * a card sitting behind another card, not as depth.
  */
 const stage: LayoutFn = (scene) => {
   const { ctx, W, H, theme } = scene;
   const P = pad(scene);
-  const C = contentBox(scene);
+
+  // The field first, under everything: an elliptical pool of the theme's accent
+  // painted over the whole card so no edge exists anywhere, brightest behind the
+  // top of the phone. It is drawn before the copy so the type never sits in the
+  // light's wash.
+  const top = H * 0.27;
+  const field = ctx.createRadialGradient(W / 2, top + H * 0.10, 0, W / 2, top + H * 0.10, W * 1.02);
+  field.addColorStop(0, alpha(mix(theme.palette.bg, theme.palette.accent, 0.55), 0.9));
+  field.addColorStop(0.45, alpha(mix(theme.palette.bg, theme.palette.accent, 0.22), 0.5));
+  field.addColorStop(0.8, alpha(mix(theme.palette.bg, theme.palette.accent, 0.08), 0.18));
+  field.addColorStop(1, alpha(theme.palette.bg, 0));
+  ctx.fillStyle = field;
+  ctx.fillRect(0, 0, W, H);
+
   const copy = drawCopy(scene, { x: P, y: H * 0.05, w: W - P * 2, h: H * 0.28 }, { align: copyAlign(scene) });
   const copyBottom = H * 0.05 + copy.height;
-  const top = Math.max(copyBottom + H * 0.045, H * 0.27);
-  const bottom = Math.min(C.y + C.h, H * 0.945);
+  const deviceTop = Math.max(copyBottom + H * 0.05, H * 0.27);
 
-  // The room: a panel behind the phone, lit from the top with the theme accent.
-  const panel = { x: P * 0.6, y: top - H * 0.02, w: W - P * 1.2, h: bottom - top + H * 0.055 };
-  const panelFill = ctx.createLinearGradient(0, panel.y, 0, panel.y + panel.h);
-  panelFill.addColorStop(0, alpha(mix(theme.palette.bg, theme.palette.accent, 0.55), 0.85));
-  panelFill.addColorStop(0.5, alpha(mix(theme.palette.bg, theme.palette.accent, 0.22), 0.7));
-  panelFill.addColorStop(1, alpha(mix(theme.palette.bg, '#000000', 0.45), 0.75));
-  fillRoundRect(ctx, panel.x, panel.y, panel.w, panel.h, W * 0.05, panelFill);
-  strokeRoundRect(
-    ctx,
-    panel.x,
-    panel.y,
-    panel.w,
-    panel.h,
-    W * 0.05,
-    alpha(mix(theme.palette.bg, theme.palette.accent, 0.8), 0.55),
-    Math.max(1, W * 0.0012),
-  );
-  // The light: a pool of the accent at the top of the panel, so the panel has a
-  // source instead of being an evenly filled box.
-  const light = ctx.createRadialGradient(W / 2, panel.y + panel.h * 0.08, 0, W / 2, panel.y + panel.h * 0.08, W * 0.55);
-  light.addColorStop(0, alpha(theme.palette.accent, 0.28));
-  light.addColorStop(1, alpha(theme.palette.accent, 0));
-  ctx.fillStyle = light;
-  ctx.fillRect(panel.x, panel.y, panel.w, panel.h);
-
-  // The floor: a shadow mixed from the theme, not a grey drop.
-  const ground = bottom + H * 0.012;
-  const shadow = ctx.createRadialGradient(W / 2, ground, 0, W / 2, ground, W * 0.42);
-  shadow.addColorStop(0, alpha(mix(theme.palette.bg, '#000000', 0.75), 0.55));
-  shadow.addColorStop(1, alpha(theme.palette.bg, 0));
-  ctx.save();
-  ctx.translate(0, ground);
-  ctx.scale(1, 0.14);
-  ctx.fillStyle = shadow;
-  ctx.fillRect(-W, -W * 0.42, W * 3, W * 0.84);
-  ctx.restore();
-
-  placeDevice(scene, { x: panel.x, y: top, w: panel.w, h: bottom - top }, { align: 'bottom', shadow: 1.5 });
+  // The phone stands in the light: its base runs past the bottom of the card,
+  // so it is not sitting on a surface inside the frame.
+  const bottom = H * 1.04;
+  placeDevice(scene, { x: 0, y: deviceTop, w: W, h: bottom - deviceTop }, { align: 'bottom', shadow: 0 });
 };
 
 export const LAYOUTS: Record<LayoutId, LayoutFn> = {
