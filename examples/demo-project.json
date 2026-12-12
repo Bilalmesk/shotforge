@@ -28,7 +28,7 @@
   "defaultLocale": "en",
   "screens": [
     {
-      "id": "scr-mxk4dipn-1",
+      "id": "scr-mxk4pft4-1",
       "copy": {
         "en": {
           "badge": "Money, clear",
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "scr-mxk4dipn-2",
+      "id": "scr-mxk4pft4-2",
       "copy": {
         "en": {
           "badge": "Insights",
@@ -68,7 +68,7 @@
       }
     },
     {
-      "id": "scr-mxk4dipn-3",
+      "id": "scr-mxk4pft4-3",
       "copy": {
         "en": {
           "badge": "Bills",
@@ -83,7 +83,7 @@
       }
     },
     {
-      "id": "scr-mxk4dipn-4",
+      "id": "scr-mxk4pft4-4",
       "copy": {
         "en": {
           "badge": "Shared",

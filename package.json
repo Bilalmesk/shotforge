@@ -16,8 +16,8 @@
     "build:web": "npm --workspace @shotforge/web run build",
     "typecheck": "npm run build:core && tsc -p packages/core/tsconfig.json --noEmit && tsc -p packages/agent/tsconfig.json --noEmit && tsc -p packages/web/tsconfig.json --noEmit",
     "test": "vitest run",
-    "examples": "tsx packages/agent/src/cli.ts examples --out packages/web/public/gallery",
-    "mcp": "tsx packages/agent/src/mcp.ts"
+    "examples": "npm run build:core && tsx packages/agent/src/cli.ts examples --out packages/web/public/gallery",
+    "mcp": "npm run build:core && tsx packages/agent/src/mcp.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
