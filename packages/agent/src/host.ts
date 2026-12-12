@@ -108,12 +108,12 @@ export async function renderScreenImage(
   target: StoreTarget,
   locale: string,
   index = 0,
+  format: ExportFormat = 'png',
 ): Promise<RenderedImage> {
   const canvas = canvasFor(target);
   const ctx = canvas.getContext('2d') as unknown as Ctx;
   const image = await imageForScreen(screen);
   paintScreen(ctx, { project, screen, target, locale, image, index, total: project.screens.length });
-  const format: ExportFormat = 'png';
   return { data: encode(canvas, format), width: target.width, height: target.height };
 }
 

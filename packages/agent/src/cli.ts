@@ -13,6 +13,7 @@ import {
   validateProject,
   validateTargets,
   type Project,
+  type StoreTarget,
 } from '@shotforge/core';
 import { createCanvas } from '@napi-rs/canvas';
 import {
@@ -112,18 +113,30 @@ async function cmdExamples(): Promise<void> {
   console.log(`Fonts: ${families.join(', ')}`);
 
   const project = demoProject();
-  project.screens[0]!.media = { src: await mockScreenDataUrl('finance', 1179), fit: 'cover', zoom: 1 };
-  project.screens[1]!.media = { src: await mockScreenDataUrl('habits', 1179), fit: 'cover', zoom: 1 };
-  project.screens[2]!.media = { src: await mockScreenDataUrl('music', 1179), fit: 'cover', zoom: 1 };
-  project.screens[3]!.media = { src: await mockScreenDataUrl('recipes', 1179), fit: 'cover', zoom: 1 };
+  project.screens[0]!.media = { src: await mockScreenDataUrl('finance', 720), fit: 'cover', zoom: 1 };
+  project.screens[1]!.media = { src: await mockScreenDataUrl('habits', 720), fit: 'cover', zoom: 1 };
+  project.screens[2]!.media = { src: await mockScreenDataUrl('music', 720), fit: 'cover', zoom: 1 };
+  project.screens[3]!.media = { src: await mockScreenDataUrl('recipes', 720), fit: 'cover', zoom: 1 };
   await writeJson('examples/demo-project.json', project);
 
-  const target = TARGETS_BY_ID['preview-phone']!;
+  // The gallery is a preview: render the real layouts at a smaller size instead
+  // of shipping 11 MB of full-res images.
+  const target: StoreTarget = {
+    id: 'gallery',
+    store: 'universal',
+    label: 'Gallery preview',
+    width: 720,
+    height: 1280,
+    device: 'android-phone',
+    orientation: 'portrait',
+    source: 'Shotforge',
+  };
+  const setTarget: StoreTarget = { ...target, width: 480, height: 853 };
   const themes: { id: string; name: string; mood: string; tags: string[]; layout: string; image: string }[] = [];
   for (const theme of THEMES) {
     const themed: Project = { ...project, themeId: theme.id };
     const screen = themed.screens[0]!;
-    const img = await renderScreenImage(themed, screen, target, 'en', 0);
+    const img = await renderScreenImage(themed, screen, target, 'en', 0, 'jpg');
     const name = `theme-${theme.id}.jpg`;
     await writeImage(outDir, name, img);
     themes.push({ id: theme.id, name: theme.name, mood: theme.mood, tags: theme.tags, layout: theme.layout, image: `gallery/${name}` });
@@ -136,7 +149,7 @@ async function cmdExamples(): Promise<void> {
     const themed: Project = { ...project, themeId: id };
     const images: string[] = [];
     for (let i = 0; i < themed.screens.length; i++) {
-      const img = await renderScreenImage(themed, themed.screens[i]!, target, 'en', i);
+      const img = await renderScreenImage(themed, themed.screens[i]!, setTarget, 'en', i, 'jpg');
       const name = `set-${id}-${i + 1}.jpg`;
       await writeImage(outDir, name, img);
       images.push(`gallery/${name}`);
@@ -147,7 +160,8 @@ async function cmdExamples(): Promise<void> {
   const fg = await renderScreenImage(project, project.screens[0]!, TARGETS_BY_ID['play-feature-graphic']!, 'en', 0);
   await writeImage(outDir, 'feature-graphic.png', fg);
 
-  const iphone = await renderScreenImage({ ...project, themeId: 'midnightstage' }, project.screens[0]!, TARGETS_BY_ID['appstore-iphone-6.9']!, 'en', 0);
+  const heroTarget: StoreTarget = { ...target, width: 900, height: 1600 };
+  const iphone = await renderScreenImage({ ...project, themeId: 'midnightstage' }, project.screens[0]!, heroTarget, 'en', 0, 'jpg');
   await writeImage(outDir, 'hero-appstore.jpg', iphone);
 
   const manifest = {
