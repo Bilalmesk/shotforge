@@ -104,6 +104,7 @@ export default function App() {
           <span className="pill">Open project</span>
         </label>
         <button
+          data-primary
           onClick={() => {
             const blob = new Blob([JSON.stringify(editor.project, null, 2)], { type: 'application/json' });
             downloadBlob(blob, `${editor.project.name.replace(/\s+/g, '-').toLowerCase()}.shotforge.json`);

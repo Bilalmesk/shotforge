@@ -328,6 +328,10 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
   .topbar .ghost.icon { display: none; }
   .topbar .pill, .topbar > button { white-space: nowrap; }
   .topbar label, .topbar a.pill { display: none; }
+  /* The tabs come first on a phone; the secondary actions live in the menu. */
+  .topbar .view-switch { order: 1; }
+  .topbar > button { display: none; }
+  .topbar > button[data-primary] { display: inline-flex; order: 3; }
 
   .shelf-row, .listing-strip { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; padding-bottom: 10px; }
   .shelf-card { flex: 0 0 84%; scroll-snap-align: center; }
