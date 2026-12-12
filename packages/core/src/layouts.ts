@@ -100,12 +100,13 @@ function paintNumber(scene: Scene): void {
 const heroTop: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  drawCopy(scene, { x: P, y: H * 0.07, w: W - P * 2, h: H * 0.26 }, { align: copyAlign(scene) });
+  const copy = drawCopy(scene, { x: P, y: H * 0.07, w: W - P * 2, h: H * 0.26 }, { align: copyAlign(scene) });
   const C = contentBox(scene);
-  // The device starts closer to the copy and runs to just inside the bottom
-  // padding: type and phone read as one block instead of the phone looking
-  // dropped into a dead band, and the phone gets more of the frame.
-  const top = H * 0.335;
+  // The device starts a fixed gap under the copy that is actually there, not at
+  // a fixed fraction of the canvas: a two-line headline used to leave a sixth of
+  // the poster empty between the words and the phone.
+  const copyBottom = H * 0.07 + copy.height;
+  const top = Math.max(H * 0.20, Math.min(H * 0.46, copyBottom + H * 0.055));
   const bottom = Math.min(C.y + C.h, H * 0.968);
   placeDevice(scene, { x: C.x, y: top, w: C.w, h: bottom - top });
   if (theme.options?.floorGlow !== false) {
