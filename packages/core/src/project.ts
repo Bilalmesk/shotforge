@@ -151,7 +151,11 @@ export function resolveCopy(project: Project, screen: Screen, locale: string): R
 
 export function setCopy(screen: Screen, locale: string, copy: Partial<Copy>): Screen {
   const existing = screen.copy[locale] ?? { headline: '' };
-  return { ...screen, copy: { ...screen.copy, [locale]: { ...existing, ...copy } } };
+  // A field that was not passed must not erase what is there: callers build the
+  // patch from optional arguments, so an absent headline arrives as undefined and
+  // a plain spread would wipe it. Setting a badge used to delete the headline.
+  const patch = Object.fromEntries(Object.entries(copy).filter(([, value]) => value !== undefined));
+  return { ...screen, copy: { ...screen.copy, [locale]: { ...existing, ...patch } } };
 }
 
 export function addScreen(project: Project, screen?: Partial<Screen>): Project {

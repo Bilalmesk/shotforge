@@ -50,7 +50,10 @@ export function endCopyAudit(): void {
 }
 
 export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): CopyResult {
-  const { ctx, theme, copy } = scene;
+  const { ctx, theme } = scene;
+  // A screen may carry no copy at all: an unwritten screen is not a failed one,
+  // and it must draw its badge and device rather than crash the whole export.
+  const copy = { ...scene.copy, headline: scene.copy.headline ?? '' };
   const requested = opts.align ?? 'left';
   // A right-to-left locale hangs its copy on the other edge.
   const align = scene.rtl ? (requested === 'left' ? 'right' : requested === 'right' ? 'left' : 'center') : requested;
