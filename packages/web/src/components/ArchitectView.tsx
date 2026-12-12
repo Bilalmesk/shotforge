@@ -56,17 +56,20 @@ export default function ArchitectView({ editor }: { editor: Editor }) {
   const [renders, setRenders] = useState<ShelfRender[]>([]);
   const [busy, setBusy] = useState(false);
 
-  // The set changes under this screen: keep the caption rows in step with it.
+  // The set can be replaced under this screen (Load demo, Open project). The
+  // caption rows belong to the screens, so they are rebuilt whenever the set
+  // changes rather than carried over from the previous project.
+  const setKey = project.screens.map((s) => s.id ?? '').join('|');
   useEffect(() => {
-    setClaims((rows) =>
-      project.screens.map((s, i) => ({
-        caption: rows[i]?.caption ?? s.claim?.text ?? s.copy?.[locale]?.headline ?? s.copy?.[project.defaultLocale]?.headline ?? '',
-        strength: rows[i]?.strength ?? s.claim?.strength ?? 'supported',
+    setClaims(
+      project.screens.map((s) => ({
+        caption: s.claim?.text ?? s.copy?.[locale]?.headline ?? s.copy?.[project.defaultLocale]?.headline ?? '',
+        strength: s.claim?.strength ?? 'supported',
       })),
     );
     setReport(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project.screens.length, locale]);
+  }, [setKey, locale]);
 
   const resolvedTarget = target;
   const autoBuild = useMemo(() => new URLSearchParams(window.location.search).get('build') === '1', []);
