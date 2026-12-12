@@ -21,6 +21,13 @@ function weakestSentence(analysis: ShelfAnalysis): string {
   return `Screen ${index} is holding the set back at ${score}${reason}. Improving the set re-composes it and keeps your words.`;
 }
 
+/** The per-screen line under a poster: the reason it scored that way, in words. */
+function screenVerdict(notes: string[], index: number): string {
+  const note = notes.find((n) => n.startsWith(`screen ${index}: `));
+  if (note) return note.replace(/^screen \d+: /, '');
+  return 'reads at this size';
+}
+
 function ShelfCanvas({ editor, index, width, zoom }: { editor: Editor; index: number; width: number; zoom: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -91,9 +98,9 @@ export default function ShelfView({ editor, onAnalysis }: { editor: Editor; onAn
         onProgress: (done, total) => setProgress(Math.round((done / total) * 100)),
       });
       for (const step of result.steps) {
-        if (step.after > step.before) lines.push(`screen ${step.screen}: ${step.before} to ${step.after} (${step.tried} candidates)`);
+        if (step.after > step.before) lines.push(`Screen ${step.screen}: re-composed and your words kept, ${step.before} to ${step.after}.`);
       }
-      lines.push(`set ${result.before.score} to ${result.after.score}`);
+      lines.push(`The set went from ${result.before.score} to ${result.after.score}.`);
       editor.actions.replace(result.project as Project);
     } finally {
       setBusy(null);
@@ -145,9 +152,7 @@ export default function ShelfView({ editor, onAnalysis }: { editor: Editor; onAn
             <ShelfCanvas editor={editor} index={screen.index} width={width} zoom={2} />
             <figcaption>
               <span className={`score-badge ${scoreTone(screen.score.score)}`}>{screen.score.score}</span>
-              <span className="shelf-metrics">
-                {screen.metrics.headlineArcmin.toFixed(0)}′ headline · {screen.metrics.contrast.toFixed(1)}:1 · {screen.metrics.words}w
-              </span>
+              <span className="shelf-metrics">{screenVerdict(analysis?.set.notes ?? [], screen.index)}</span>
             </figcaption>
           </figure>
         ))}

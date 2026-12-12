@@ -323,10 +323,12 @@ export function scoreSet(screens: ScreenScore[], rhythmPenalty = 0): SetScore {
   const weakest = Math.min(...weighted);
   const notes: string[] = [];
   screens.forEach((s, i) => {
-    if (s.scores.headline < 60) notes.push(`screen ${i + 1}: headline reads at ${s.metrics.headlineArcmin.toFixed(1)} arcmin`);
-    if (s.scores.contrast < 60) notes.push(`screen ${i + 1}: contrast ${s.metrics.contrast.toFixed(1)}:1`);
-    if (s.scores.subject < 60) notes.push(`screen ${i + 1}: device content detail ${s.metrics.subjectDetail.toFixed(2)}`);
-    if (s.scores.copyLoad < 60) notes.push(`screen ${i + 1}: ${s.metrics.words} words of copy`);
+    // Notes are read by people, not by the search: say what is wrong in plain
+    // words and never surface an internal metric name or a raw score.
+    if (s.scores.headline < 60) notes.push(`screen ${i + 1}: the headline is too small to read at this size`);
+    if (s.scores.contrast < 60) notes.push(`screen ${i + 1}: the headline is too faint against the background`);
+    if (s.scores.subject < 60) notes.push(`screen ${i + 1}: the app screen inside the phone is too small to make out at this size`);
+    if (s.scores.copyLoad < 60) notes.push(`screen ${i + 1}: too many words for one screen`);
     if (s.metrics.truncated) notes.push(`screen ${i + 1}: the headline is cut off to fit its box`);
   });
   const score = Math.max(0, Math.round(weakest - rhythmPenalty));
