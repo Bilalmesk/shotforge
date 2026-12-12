@@ -9,15 +9,19 @@ function ShelfCanvas({ editor, index, width, zoom }: { editor: Editor; index: nu
     let cancelled = false;
     const target = TARGETS_BY_ID[editor.targetId] ?? TARGETS_BY_ID['appstore-iphone-6.9']!;
     void (async () => {
-      const render = await shelfRender(editor.project, editor.project.screens[index]!, target, editor.locale, width, index);
+      // Two renders from the same scene: the small one is for scoring, this one
+      // is for the eye. Rendering at the display size times the pixel ratio is
+      // what stops the preview being an upscaled thumbnail.
+      const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+      const render = await shelfRender(editor.project, editor.project.screens[index]!, target, editor.locale, Math.round(width * zoom * dpr), index);
       if (cancelled || !ref.current) return;
       const canvas = ref.current;
-      canvas.width = render.target.width * zoom;
-      canvas.height = render.target.height * zoom;
+      canvas.width = render.canvas.width;
+      canvas.height = render.canvas.height;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(render.canvas, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(render.canvas, 0, 0);
     })();
     return () => {
       cancelled = true;
