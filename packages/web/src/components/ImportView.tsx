@@ -261,7 +261,9 @@ export default function ImportView({ editor, onDone }: { editor: Editor; onDone:
       screens: usable.map((f) => ({
         themeId: theme,
         layout: 'hero-top' as const,
-        media: { src: f.media },
+        // Show the whole screen inside the phone. Cover crops it to fill the
+        // frame, which on a landscape capture is a close-up of the middle.
+        media: { src: f.media, fit: 'contain' as const },
         copy: { en: { headline: f.headline || f.words?.[0] || '' } },
       })),
     });
