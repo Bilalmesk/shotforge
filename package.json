@@ -14,7 +14,7 @@
     "build": "npm run build:core && npm run build:web",
     "build:core": "tsc -p packages/core/tsconfig.json",
     "build:web": "npm --workspace @shotforge/web run build",
-    "typecheck": "tsc -p packages/core/tsconfig.json --noEmit && tsc -p packages/agent/tsconfig.json --noEmit && tsc -p packages/web/tsconfig.json --noEmit",
+    "typecheck": "npm run build:core && tsc -p packages/core/tsconfig.json --noEmit && tsc -p packages/agent/tsconfig.json --noEmit && tsc -p packages/web/tsconfig.json --noEmit",
     "test": "vitest run",
     "examples": "tsx packages/agent/src/cli.ts examples --out packages/web/public/gallery",
     "mcp": "tsx packages/agent/src/mcp.ts"
