@@ -436,7 +436,7 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
 .deck-job { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
 .deck-poster { width: 100%; height: auto; display: block; border-top: 1px solid rgba(255,255,255,0.08); border-bottom: 1px solid rgba(255,255,255,0.08); background: #000; }
 .deck-slot-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.deck-caption { margin: 0; font-weight: 600; line-height: 1.35; }
+.deck-caption { margin: 0; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .deck-brief { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted, #8a90a0); }
 .deck-evidence { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.5; color: var(--muted, #8a90a0); }
 .dropped ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }

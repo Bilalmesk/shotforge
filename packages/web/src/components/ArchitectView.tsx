@@ -62,9 +62,6 @@ export default function ArchitectView({ editor }: { editor: Editor }) {
           strength: s.claim?.strength ?? 'supported',
         }));
   const setClaims = (rows: ClaimRow[]) => setEdited({ key: setKey, rows });
-  useEffect(() => {
-    setReport(null);
-  }, [setKey, locale]);
 
   const resolvedTarget = target;
   const autoBuild = useMemo(() => new URLSearchParams(window.location.search).get('build') === '1', []);
@@ -77,6 +74,7 @@ export default function ArchitectView({ editor }: { editor: Editor }) {
   }, [autoBuild, ready, setKey]);
 
   async function build() {
+    setReport(null);
     setBusy(true);
     try {
       const measured = [];
@@ -87,7 +85,7 @@ export default function ArchitectView({ editor }: { editor: Editor }) {
         const claim = claims[i];
         measured.push({
           index: i + 1,
-          label: (claim?.caption || `screen ${i + 1}`).slice(0, 60),
+          label: claim?.caption || `screen ${i + 1}`,
           shelfScore: readabilityScore(m.score),
           inkCoverage: m.metrics.inkCoverage,
           largestTextArcmin: m.metrics.headlineArcmin,
