@@ -139,7 +139,10 @@ export function headlineFrom(data: any): string | undefined {
     .trim();
   if (!/^[A-Za-z"\u201c]/.test(text)) return undefined;
   const words = text.split(' ').filter(Boolean);
-  if (words.length < 3 || words.length > 20) return undefined;
+  // The studio's own guidance is a headline under eight words. Anything longer
+  // reads fine here and then gets cut on the poster, which is worse than
+  // leaving the field empty with the lines offered as chips.
+  if (words.length < 3 || words.length > 8) return undefined;
   return text;
 }
 
