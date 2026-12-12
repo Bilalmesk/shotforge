@@ -350,3 +350,13 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
   .work, .work.single { min-width: 0; }
   .shelf-view, .listing-view, .import, .shelf-row, .listing-strip { min-width: 0; max-width: 100%; }
 }
+
+@media (max-width: 700px) {
+  /* Brand mark only, short tabs, icon action: one row that fits 390. */
+  .topbar .brand { font-size: 0; width: 24px; }
+  .topbar .brand-mark { font-size: 18px; }
+  .topbar .view-switch button { padding: 7px 7px; font-size: 11.5px; letter-spacing: 0; }
+  .topbar > button[data-primary] { font-size: 0; width: 34px; padding: 7px 0; }
+  .topbar > button[data-primary]::before { content: "\2193"; font-size: 14px; }
+  .topbar { max-width: 100vw; box-sizing: border-box; }
+}
