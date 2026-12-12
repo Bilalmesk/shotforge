@@ -111,24 +111,80 @@ async function ocrLines(file: File): Promise<{ words: string[] | null; headline?
  * wrong headline lands on the poster and has to be noticed and cleared.
  */
 export function headlineFrom(data: any): string | undefined {
-  const raw = Array.isArray(data?.lines) ? data.lines : [];
-  const measured = raw
-    .map((line: any) => {
-      const text = String(line?.text ?? '').replace(/\s+/g, ' ').trim();
-      const height = Number(line?.bbox?.y1 ?? 0) - Number(line?.bbox?.y0 ?? 0);
-      const confidence = Number(line?.confidence ?? 0);
-      return { text, height, confidence };
-    })
-    .filter((l: any) => l.height > 0 && l.text.length > 1 && /[a-z]/i.test(l.text) && l.confidence >= 60)
-    .sort((a: any, b: any) => b.height - a.height);
-  if (measured.length < 2) return undefined;
-  const [first, second] = measured;
-  // 1.35x is the point where the difference reads as a title over body text
-  // rather than as two lines of the same block at slightly different sizes.
-  if (first.height < second.height * 1.35) return undefined;
-  const words = first.text.split(' ').filter(Boolean);
-  if (words.length < 2 || words.length > 12) return undefined;
-  return first.text;
+  // 85 is where OCR is reading type rather than guessing at texture. On a real
+  // app screenshot the confident lines are usually small UI labels, and none of
+  // them should become a poster headline.
+  const lines = linesWithHeights(data).filter((l) => l.height > 0 && l.text.length > 1 && /[a-z]/i.test(l.text) && l.confidence >= 85);
+  if (!lines.length) return undefined;
+  // Group by drawn height, tallest first: a headline wraps over a few lines at
+  // one size, and the body sits below it at another.
+  const sorted = [...lines].sort((a, b) => b.height - a.height);
+  const groups: { lines: typeof lines; max: number }[] = [];
+  for (const l of sorted) {
+    const g = groups[groups.length - 1];
+    if (g && l.height >= g.max * 0.8) g.lines.push(l);
+    else groups.push({ lines: [l], max: l.height });
+  }
+  const top = groups[0]!;
+  const next = groups[1];
+  // With smaller text under it, the top group has to be clearly bigger. With
+  // nothing under it, the top group is the only text there is.
+  if (next && top.max < next.max * 1.35) return undefined;
+  if (top.lines.length > 4) return undefined;
+  const text = [...top.lines]
+    .sort((a, b) => a.y0 - b.y0)
+    .map((l) => l.text)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!/^[A-Za-z"\u201c]/.test(text)) return undefined;
+  const words = text.split(' ').filter(Boolean);
+  if (words.length < 3 || words.length > 20) return undefined;
+  return text;
+}
+
+/** Every read line with the height it was drawn at.
+ *
+ * Tesseract only fills `lines` when the worker was asked to keep the layout
+ * blocks, so fall back to grouping the words by the rows they sit on. Without
+ * that the height comparison had nothing to compare and every screenshot came
+ * back "none clear". */
+function linesWithHeights(data: any): { text: string; y0: number; height: number; confidence: number }[] {
+  const blocks = Array.isArray(data?.lines) ? data.lines : [];
+  const fromLines = blocks
+    .filter((l: any) => l?.bbox)
+    .map((l: any) => ({
+      text: String(l.text ?? '').replace(/\s+/g, ' ').trim(),
+      y0: Number(l.bbox.y0),
+      height: Number(l.bbox.y1) - Number(l.bbox.y0),
+      confidence: Number(l.confidence ?? 0),
+    }));
+  if (fromLines.length) return fromLines;
+
+  const words = (Array.isArray(data?.words) ? data.words : [])
+    .filter((w: any) => w?.bbox)
+    .map((w: any) => ({
+      text: String(w.text ?? '').trim(),
+      y0: Number(w.bbox.y0),
+      y1: Number(w.bbox.y1),
+      confidence: Number(w.confidence ?? 0),
+    }))
+    .filter((w: any) => w.text)
+    .sort((a: any, b: any) => a.y0 - b.y0);
+  const rows: { text: string; y0: number; y1: number; confidence: number }[] = [];
+  for (const w of words) {
+    const row = rows[rows.length - 1];
+    const overlaps = row && Math.min(row.y1, w.y1) - Math.max(row.y0, w.y0) > 0.5 * Math.min(row.y1 - row.y0, w.y1 - w.y0);
+    if (row && overlaps) {
+      row.text = `${row.text} ${w.text}`;
+      row.y0 = Math.min(row.y0, w.y0);
+      row.y1 = Math.max(row.y1, w.y1);
+      row.confidence = Math.min(row.confidence, w.confidence);
+    } else {
+      rows.push({ text: w.text, y0: w.y0, y1: w.y1, confidence: w.confidence });
+    }
+  }
+  return rows.map((r) => ({ text: r.text.replace(/\s+/g, ' ').trim(), y0: r.y0, height: r.y1 - r.y0, confidence: r.confidence }));
 }
 
 export default function ImportView({ editor, onDone }: { editor: Editor; onDone: () => void }) {
