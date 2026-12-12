@@ -112,6 +112,7 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
   // Two change events can arrive in the same tick, and a state check cannot stop
   // them because neither card has been committed yet. The lock is synchronous.
   const inFlight = useRef(new Set<string>());
+  const [errors, setErrors] = useState<string[]>([]);
   const read = useCallback(async (list: File[]) => {
     for (const file of list) {
       const id = `${file.name}-${file.size}-${file.lastModified}`;
@@ -135,13 +136,12 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
           ),
         );
       } catch (error) {
-        setFiles((all) =>
-          all.map((x) =>
-            x.id === id
-              ? { ...x, wordsState: 'unavailable', wordsNote: `this file could not be read: ${(error as Error).message || 'unknown error'}` }
-              : x,
-          ),
-        );
+        // A file that cannot be decoded is not a screen. Drop its card and say
+        // so: a card showing default swatches and "not an image" is worse than
+        // no card at all, because it looks like the app failed on real work.
+        inFlight.current.delete(id);
+        setFiles((all) => all.filter((x) => x.id !== id));
+        setErrors((all) => [...all, `${file.name}: ${(error as Error).message || 'could not be read'}`]);
       }
     }
     setBusy(false);
@@ -225,6 +225,12 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
               Use these screens
             </button>
           </div>
+          {errors.length > 0 && (
+            <p className="import-note error">
+              {errors.length === 1 ? 'One file could not be read: ' : `${errors.length} files could not be read: `}
+              {errors.join('; ')}
+            </p>
+          )}
           {anyWords && (
             <p className="import-note">
               The words on at least one screen were not read, so no copy was written for it. Type the headline yourself, or run
