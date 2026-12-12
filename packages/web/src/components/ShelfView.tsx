@@ -3,6 +3,19 @@ import { LAYOUTS, THEMES, TARGETS_BY_ID, SHELF_WIDTHS, type Project, type StoreT
 import type { Editor } from '../store';
 import { analyzeShelf, improveShelf, shelfRender, type ShelfAnalysis } from '../shelf';
 
+/**
+ * The score as something a person can act on: which screen is holding the set
+ * back and what to do about it. No weighting, no formula.
+ */
+function weakestSentence(analysis: ShelfAnalysis): string {
+  const weakest = [...analysis.screens].sort((a, b) => a.score - b.score)[0];
+  if (!weakest) return 'Add a screen to score the set.';
+  const note = analysis.set.notes.find((n) => n.startsWith(`screen ${weakest.index}`)) ?? '';
+  const why = note.replace(/^screen \d+: /, '');
+  if (weakest.score >= 70) return `All ${analysis.screens.length} screens read at shelf size. The weakest is screen ${weakest.index}, and nothing here needs fixing.`;
+  return `Screen ${weakest.index} is holding the set back at ${weakest.score}: ${why}. Improving the set re-composes it and keeps your words.`;
+}
+
 function ShelfCanvas({ editor, index, width, zoom }: { editor: Editor; index: number; width: number; zoom: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -87,10 +100,10 @@ export default function ShelfView({ editor, onAnalysis }: { editor: Editor; onAn
     <section className="shelf-view">
       <div className="shelf-head">
         <div>
-          <h2>Shelf test</h2>
+          <h2>Your screenshots, at the size the store really shows them</h2>
           <p className="hint">
-            Rendered at the width the store actually shows it. At {width}px the design is {Math.round((width / target.width) * 1000) / 10}% of its
-            export width.
+            At {width}px wide each poster is {Math.round((width / target.width) * 1000) / 10}% of its export width. This is what a person
+            browsing the store actually sees, and what decides whether they read it.
           </p>
         </div>
         <div className="shelf-controls">
@@ -116,9 +129,7 @@ export default function ShelfView({ editor, onAnalysis }: { editor: Editor; onAn
           <span className={`score-badge big ${scoreTone(analysis.set.score)}`}>{analysis.set.score}</span>
           <div>
             <strong>Set score</strong>
-            <p className="hint">
-              Weakest screen {analysis.set.weakest}, minus a rhythm penalty. Not an average: an average hides the one screen nobody can read.
-            </p>
+            <p className="hint">{weakestSentence(analysis)}</p>
           </div>
         </div>
       )}
