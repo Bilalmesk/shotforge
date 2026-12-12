@@ -63,7 +63,16 @@ export default function ThemePanel({ editor }: { editor: Editor }) {
       <div className="group">
         <h3>Layout</h3>
         <p className="hint">{LAYOUT_LABELS[current.layout]}</p>
-        <button className="ghost" onClick={() => editor.actions.setScreenTheme(editor.selected, current.id)}>
+        <button
+          className="ghost"
+          onClick={() => {
+            // Clearing both overrides is what "theme default" means. Re-applying
+            // the current theme id left the per-screen overrides in place, so the
+            // button looked dead.
+            editor.actions.setScreenTheme(editor.selected, undefined);
+            editor.actions.setScreenLayout(editor.selected, undefined);
+          }}
+        >
           Reset this screen to the theme default
         </button>
       </div>

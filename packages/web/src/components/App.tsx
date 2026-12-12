@@ -133,7 +133,7 @@ export default function App() {
         </main>
       ) : (
         <main className="work single">
-          <ImportView onDone={() => setView('design')} />
+          <ImportView editor={editor} onDone={() => setView('design')} />
         </main>
       )}
       </ErrorBoundary>

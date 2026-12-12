@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { THEMES, createProject, nearestTheme, readPixels, type ScreenshotRead } from '@shotforge/core';
-import { useEditor } from '../store';
+import type { Editor } from '../store';
 
 /**
  * Start a set from screenshots you already have.
@@ -82,7 +82,11 @@ async function ocrLines(file: File): Promise<{ words: string[] | null; note?: st
   try {
     const url = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
     const mod: any = await import(/* @vite-ignore */ url);
-    const worker = await mod.createWorker('eng');
+    // The CDN build only carries a default export; reading createWorker off the
+    // namespace threw, which is why the browser never read a single word.
+    const T: any = mod?.default ?? mod;
+    if (typeof T?.createWorker !== 'function') throw new Error('tesseract has no createWorker');
+    const worker = await T.createWorker('eng');
     try {
       const { data } = await worker.recognize(file);
       const lines = String(data?.text ?? '')
@@ -98,8 +102,7 @@ async function ocrLines(file: File): Promise<{ words: string[] | null; note?: st
   }
 }
 
-export default function ImportView({ onDone }: { onDone: () => void }) {
-  const editor = useEditor();
+export default function ImportView({ editor, onDone }: { editor: Editor; onDone: () => void }) {
   const [files, setFiles] = useState<ReadFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);

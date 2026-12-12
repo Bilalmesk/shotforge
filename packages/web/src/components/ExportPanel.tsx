@@ -12,6 +12,10 @@ export default function ExportPanel({ editor }: { editor: Editor }) {
   const [locales, setLocales] = useState<string[]>([project.defaultLocale]);
   const [format, setFormat] = useState<'jpg' | 'png'>('jpg');
   const [progress, setProgress] = useState<{ done: number; total: number; label: string } | null>(null);
+  // What actually left the browser. Export used to be silent: the file
+  // downloaded and the interface said nothing, so nobody could tell whether
+  // the click had worked.
+  const [sent, setSent] = useState<{ name: string; bytes: number } | null>(null);
   const singleRef = useRef<HTMLCanvasElement>(null);
 
   const jobs = useMemo(() => planExports(project, { targets, locales, format }), [project, targets, locales, format]);
@@ -28,7 +32,9 @@ export default function ExportPanel({ editor }: { editor: Editor }) {
         format,
         onProgress: (done, total, label) => setProgress({ done, total, label }),
       });
-      downloadBlob(blob, `${project.name.replace(/\s+/g, '-').toLowerCase()}-${count}-screenshots.zip`);
+      const name = `${project.name.replace(/\s+/g, '-').toLowerCase()}-${count}-screenshots.zip`;
+      downloadBlob(blob, name);
+      setSent({ name, bytes: blob.size });
     } finally {
       setProgress(null);
     }
@@ -41,7 +47,11 @@ export default function ExportPanel({ editor }: { editor: Editor }) {
     await paintInto(singleRef.current, { project, screen, target: editor.target, locale, index: editor.selected });
     const canvas = singleRef.current;
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, format === 'png' ? 'image/png' : 'image/jpeg', 0.95));
-    if (blob) downloadBlob(blob, `screen-${editor.selected + 1}-${editor.target.width}x${editor.target.height}.${format}`);
+    if (blob) {
+      const name = `screen-${editor.selected + 1}-${editor.target.width}x${editor.target.height}.${format}`;
+      downloadBlob(blob, name);
+      setSent({ name, bytes: blob.size });
+    }
   };
 
   return (
@@ -101,6 +111,11 @@ export default function ExportPanel({ editor }: { editor: Editor }) {
         <button disabled={Boolean(progress)} onClick={() => void exportCurrent()}>
           Export this screen
         </button>
+        {sent && (
+          <p className="export-sent" role="status">
+            Downloaded <b>{sent.name}</b> - {(sent.bytes / 1024).toFixed(0)} KB
+          </p>
+        )}
         <canvas ref={singleRef} style={{ display: 'none' }} />
       </div>
     </div>
