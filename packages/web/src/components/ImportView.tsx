@@ -93,6 +93,7 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
   const input = useRef<HTMLInputElement>(null);
 
   const read = useCallback(async (list: File[]) => {
+    if (!list.length) return;
     setBusy(true);
     const next: ReadFile[] = [];
     for (const file of list) {
@@ -173,9 +174,12 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
           multiple
           hidden
           onChange={(e) => {
-            const list = Array.from(e.target.files ?? []);
+            const input = e.currentTarget;
+            const list = Array.from(input.files ?? []);
+            // Clearing the value re-fires change with an empty selection, which
+            // used to become a second, failed read. Clear first, then read once.
+            input.value = '';
             if (list.length) void read(list);
-            e.currentTarget.value = '';
           }}
         />
       </div>
