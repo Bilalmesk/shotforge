@@ -1,4 +1,4 @@
-import{c as d,j as e,l,r as a,S as h,T as p,L as x}from"./styles-CmldKef2.js";const r="/shotforge/",m=`# start the server (stdio), then point any MCP client at it
+import{c as d,j as e,l,r as a,S as h,T as p,L as x}from"./styles-Fnw1yCY2.js";const r="/shotforge/",m=`# start the server (stdio), then point any MCP client at it
 npx shotforge-mcp
 
 # the tools it exposes

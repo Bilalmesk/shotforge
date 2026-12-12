@@ -153,7 +153,7 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .doc-hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; padding: 30px 0 50px; }
 .doc-hero h1 { font-size: 44px; line-height: 1.04; letter-spacing: -0.03em; margin: 0 0 14px; }
 .doc-hero p { color: var(--ink-dim); font-size: 15px; line-height: 1.6; margin: 0 0 18px; }
-.doc-hero img { width: 100%; border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,0.6); }
+.doc-hero img { width: auto; max-width: 100%; max-height: 600px; justify-self: center; border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,0.6); }
 .doc h2 { font-size: 24px; letter-spacing: -0.02em; margin: 56px 0 6px; }
 .doc .lede { color: var(--ink-dim); margin: 0 0 22px; max-width: 720px; line-height: 1.6; }
 .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
