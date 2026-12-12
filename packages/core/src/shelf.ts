@@ -153,6 +153,8 @@ export function inkProfile(
 }
 
 export interface ScreenMetrics {
+  /** True when the headline was cut with an ellipsis to fit its box. */
+  truncated: boolean;
   /** Tallest run of ink in the copy area, as a stand-in for cap height. */
   headlinePx: number;
   /** The same height as a visual angle at shelf size. */
@@ -168,6 +170,8 @@ export interface ScreenMetrics {
 }
 
 export interface MetricInput {
+  /** True when the layout had to cut the headline to make it fit. */
+  truncated?: boolean;
   shelf: Rgba;
   /** The device shell box in shelf pixels, from the renderer's device audit. */
   device?: Box | null;
@@ -222,6 +226,7 @@ export function measureScreen(input: MetricInput): ScreenMetrics {
   const words = `${copy.headline} ${copy.subhead ?? ''}`.trim().split(/\s+/).filter(Boolean).length;
 
   return {
+    truncated: Boolean(input.truncated),
     headlinePx,
     headlineArcmin: arcminutes(headlinePx),
     contrast: Math.round(contrast * 100) / 100,
@@ -263,7 +268,7 @@ const band = (value: number, fail: number, pass: number): number => {
 
 export interface ScreenScore {
   metrics: ScreenMetrics;
-  scores: { headline: number; contrast: number; subject: number; copyLoad: number };
+  scores: { headline: number; contrast: number; subject: number; copyLoad: number; fits: number };
   /** The weakest metric, which is what the set is judged on. */
   score: number;
 }
@@ -275,8 +280,11 @@ export function scoreScreen(metrics: ScreenMetrics): ScreenScore {
     subject: band(metrics.subjectDetail, THRESHOLDS.subjectDetail.fail, THRESHOLDS.subjectDetail.pass),
     // Fewer words is better, so the band runs backwards.
     copyLoad: band(-metrics.words, -THRESHOLDS.words.fail, -THRESHOLDS.words.pass),
+    // A headline cut with an ellipsis is not a design choice to trade off: it
+    // is the layout admitting it could not fit the words.
+    fits: metrics.truncated ? 0 : 100,
   };
-  const score = Math.min(scores.headline, scores.contrast, scores.subject, scores.copyLoad);
+  const score = Math.min(scores.headline, scores.contrast, scores.subject, scores.copyLoad, scores.fits);
   return { metrics, scores, score: Math.round(score) };
 }
 
@@ -311,6 +319,7 @@ export function scoreSet(screens: ScreenScore[], rhythmPenalty = 0): SetScore {
     if (s.scores.contrast < 60) notes.push(`screen ${i + 1}: contrast ${s.metrics.contrast.toFixed(1)}:1`);
     if (s.scores.subject < 60) notes.push(`screen ${i + 1}: device content detail ${s.metrics.subjectDetail.toFixed(2)}`);
     if (s.scores.copyLoad < 60) notes.push(`screen ${i + 1}: ${s.metrics.words} words of copy`);
+    if (s.metrics.truncated) notes.push(`screen ${i + 1}: the headline is cut off to fit its box`);
   });
   const score = Math.max(0, Math.round(weakest - rhythmPenalty));
   return { screens, score, weakest: Math.round(weakest), notes };

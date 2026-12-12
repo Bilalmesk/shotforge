@@ -251,3 +251,32 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
 .layer-list { list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
 .layer-list li { font-size: 11px; color: var(--ink-muted); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
 .layer-list .mono { font-family: "JetBrains Mono", monospace; color: var(--ink); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* Studio views and the shelf test */
+.view-switch { display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+.view-switch button { border: none; background: transparent; color: var(--ink-muted); padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.view-switch button.active { background: var(--accent); color: #0b0b12; font-weight: 600; }
+.work.single { display: block; overflow-y: auto; }
+.shelf-view, .listing-view { padding: 20px 24px 60px; max-width: 1200px; }
+.shelf-head, .listing-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.shelf-controls { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.shelf-controls label, .listing-head label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--ink-muted); }
+.set-score { display: flex; align-items: center; gap: 14px; margin: 18px 0 6px; }
+.shelf-row { display: flex; gap: 18px; overflow-x: auto; padding: 14px 0 8px; }
+.shelf-card { margin: 0; flex: 0 0 auto; }
+.shelf-canvas { display: block; border-radius: 6px; border: 1px solid var(--line); }
+.shelf-card figcaption { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.shelf-metrics { font-size: 10px; color: var(--ink-muted); font-family: "JetBrains Mono", monospace; }
+.score-badge { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 12px; font-weight: 700; font-family: "JetBrains Mono", monospace; }
+.score-badge.big { min-width: 56px; height: 48px; font-size: 22px; }
+.score-badge.good, .rail-chip.good { background: #1f6f4a; color: #d8ffe9; }
+.score-badge.ok, .rail-chip.ok { background: #6b5a1f; color: #fff4cf; }
+.score-badge.bad, .rail-chip.bad { background: #7a2733; color: #ffd9de; }
+.shelf-notes { margin: 10px 0 0; padding-left: 18px; color: var(--ink-muted); font-size: 12px; }
+.score-rail { position: fixed; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 6px; background: rgba(12,13,18,0.92); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; z-index: 30; }
+.rail-chip { display: inline-grid; place-items: center; min-width: 22px; height: 20px; border-radius: 5px; font-size: 11px; font-weight: 700; font-family: "JetBrains Mono", monospace; }
+.listing-page { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.listing-app { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.listing-icon { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: #0b0b12; font-weight: 800; }
+.listing-strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.shelf-canvas { max-height: 62vh; width: auto; }

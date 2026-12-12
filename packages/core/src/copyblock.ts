@@ -34,6 +34,17 @@ export interface CopyResult {
  * The one place screenshot copy is laid out. Every layout calls this, so badge,
  * headline and subhead share the same rhythm and the same fit rules.
  */
+let copySink: ((result: CopyResult) => void) | null = null;
+
+/** Test/measurement hook: report each copy block as it is drawn. */
+export function beginCopyAudit(sink: (result: CopyResult) => void): void {
+  copySink = sink;
+}
+
+export function endCopyAudit(): void {
+  copySink = null;
+}
+
 export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): CopyResult {
   const { ctx, theme, copy } = scene;
   const requested = opts.align ?? 'left';
@@ -123,7 +134,9 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   }
 
   ctx.restore();
-  return { height: blockHeight, headlineSize: head.fontSize, lines: head.lines };
+  const result = { height: blockHeight, headlineSize: head.fontSize, lines: head.lines };
+  copySink?.(result);
+  return result;
 }
 
 /** A kicker line in the badge typeface, used by editorial layouts. */

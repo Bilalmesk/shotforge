@@ -3,6 +3,8 @@ import { useEditor } from '../store';
 import ScreenList from './ScreenList';
 import Stage from './Stage';
 import Inspector from './Inspector';
+import ShelfView, { ListingView, ScoreRail } from './ShelfView';
+import type { ShelfAnalysis } from '../shelf';
 import { downloadBlob } from '../host';
 
 export type Tab = 'theme' | 'copy' | 'screen' | 'export';
@@ -10,6 +12,11 @@ export type Tab = 'theme' | 'copy' | 'screen' | 'export';
 export default function App() {
   const editor = useEditor();
   const [tab, setTab] = useState<Tab>('theme');
+  const [view, setView] = useState<'design' | 'shelf' | 'listing'>(() => {
+    const requested = new URLSearchParams(window.location.search).get('view');
+    return requested === 'shelf' || requested === 'listing' ? requested : 'design';
+  });
+  const [analysis, setAnalysis] = useState<ShelfAnalysis | null>(null);
 
   // First visit: fill the canvas with a demo so the app is never a blank page.
   useEffect(() => {
@@ -66,6 +73,13 @@ export default function App() {
           onChange={(e) => editor.actions.setProjectName(e.target.value)}
           aria-label="Project name"
         />
+        <div className="view-switch" role="tablist" aria-label="Studio view">
+          {(['design', 'shelf', 'listing'] as const).map((v) => (
+            <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>
+              {v === 'design' ? 'Design' : v === 'shelf' ? 'Shelf' : 'Listing'}
+            </button>
+          ))}
+        </div>
         <div className="spacer" />
         <button className="ghost icon" onClick={editor.actions.undo} disabled={!editor.past.length} title="Undo (Cmd/Ctrl+Z)">
           ↶
@@ -99,11 +113,22 @@ export default function App() {
           Themes &amp; docs
         </a>
       </header>
-      <main className="work">
-        <ScreenList editor={editor} />
-        <Stage editor={editor} onTab={setTab} />
-        <Inspector editor={editor} tab={tab} setTab={setTab} />
-      </main>
+      {view === 'design' ? (
+        <main className="work">
+          <ScreenList editor={editor} />
+          <Stage editor={editor} onTab={setTab} />
+          <Inspector editor={editor} tab={tab} setTab={setTab} />
+        </main>
+      ) : view === 'shelf' ? (
+        <main className="work single">
+          <ShelfView editor={editor} onAnalysis={setAnalysis} />
+        </main>
+      ) : (
+        <main className="work single">
+          <ListingView editor={editor} />
+        </main>
+      )}
+      <ScoreRail analysis={analysis} />
     </div>
   );
 }

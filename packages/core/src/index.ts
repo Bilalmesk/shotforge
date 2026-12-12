@@ -21,4 +21,5 @@ export * from './layouts.js';
 export * from './layers.js';
 export * from './typography.js';
 export * from './shelf.js';
+export { beginCopyAudit, endCopyAudit } from './copyblock.js';
 export * from './mockapp.js';

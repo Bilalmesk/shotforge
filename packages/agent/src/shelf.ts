@@ -8,6 +8,8 @@
 import { createCanvas } from '@napi-rs/canvas';
 import {
   LAYOUTS,
+  beginCopyAudit,
+  endCopyAudit,
   THEMES,
   beginDeviceAudit,
   endDeviceAudit,
@@ -34,6 +36,7 @@ export interface ShelfRender {
   canvas: any;
   pixels: Rgba;
   device: Box | null;
+  truncated: boolean;
   target: StoreTarget;
 }
 
@@ -53,13 +56,19 @@ export async function shelfRender(
   const ctx = canvas.getContext('2d');
   const boxes: Box[] = [];
   beginDeviceAudit((b) => boxes.push(b));
+  let truncated = false;
+  beginCopyAudit((r) => {
+    if (r.lines.some((l) => l.endsWith('\u2026'))) truncated = true;
+  });
   paintScreen(ctx as never, { project, screen, target: shelf, locale, image, index, total: project.screens.length });
+  endCopyAudit();
   endDeviceAudit();
   const data = ctx.getImageData(0, 0, shelf.width, shelf.height);
   return {
     canvas,
     pixels: { width: shelf.width, height: shelf.height, data: data.data },
     device: boxes[0] ?? null,
+    truncated,
     target: shelf,
   };
 }
@@ -80,6 +89,7 @@ export async function measureScreenAtShelf(
   const render = await shelfRender(project, screen, target, locale, width, index);
   const copy = resolveCopy(project, screen, locale);
   const metrics = measureScreen({
+    truncated: render.truncated,
     shelf: render.pixels,
     device: render.device,
     copyArea: copyAreaFor(render),
@@ -219,7 +229,10 @@ export async function improveSet(
     const screen = working.screens[index]!;
     const baseCopy = resolveCopy(project, screen, locale);
     const layoutIds = Object.keys(LAYOUTS) as LayoutId[];
-    const copyVariants = [1, 0.6, 0.4].map((ratio) => ({ headline: shorten(baseCopy.headline, ratio), subhead: baseCopy.subhead }));
+    // The copy is the author's. The search re-composes; it does not rewrite
+    // their words. A headline that is too long shows up as a copy-load note
+    // instead, so the fix is a decision they make.
+    const copyVariants = [{ headline: baseCopy.headline, subhead: baseCopy.subhead }];
     const setScoreOf = (metrics: ScreenMetrics, scores: ScreenScore['scores']) => {
       const pool = current.map((s, i) => (i === index ? { metrics, scores, score: 0 } : s));
       return scoreSet(pool, rhythmPenalty(pool.map((s) => s.metrics))).score;

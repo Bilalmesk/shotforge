@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState } from 'react';
+import { LAYOUTS, THEMES, TARGETS_BY_ID, SHELF_WIDTHS, type Project, type StoreTarget } from '@shotforge/core';
+import type { Editor } from '../store';
+import { analyzeShelf, improveShelf, shelfRender, type ShelfAnalysis } from '../shelf';
+
+function ShelfCanvas({ editor, index, width, zoom }: { editor: Editor; index: number; width: number; zoom: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const target = TARGETS_BY_ID[editor.targetId] ?? TARGETS_BY_ID['appstore-iphone-6.9']!;
+    void (async () => {
+      const render = await shelfRender(editor.project, editor.project.screens[index]!, target, editor.locale, width, index);
+      if (cancelled || !ref.current) return;
+      const canvas = ref.current;
+      canvas.width = render.target.width * zoom;
+      canvas.height = render.target.height * zoom;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(render.canvas, 0, 0, canvas.width, canvas.height);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [editor.project, editor.targetId, editor.locale, index, width, zoom]);
+  return <canvas ref={ref} className="shelf-canvas" style={{ width: width * zoom, height: 'auto' }} />;
+}
+
+function scoreTone(score: number): string {
+  if (score >= 80) return 'good';
+  if (score >= 55) return 'ok';
+  return 'bad';
+}
+
+export default function ShelfView({ editor, onAnalysis }: { editor: Editor; onAnalysis: (a: ShelfAnalysis | null) => void }) {
+  const [width, setWidth] = useState<number>(SHELF_WIDTHS.appleNarrow);
+  const [analysis, setAnalysis] = useState<ShelfAnalysis | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [report, setReport] = useState<string[]>([]);
+
+  const target = (TARGETS_BY_ID[editor.targetId] ?? TARGETS_BY_ID['appstore-iphone-6.9']!) as StoreTarget;
+
+  const run = async () => {
+    setBusy('Measuring');
+    try {
+      const result = await analyzeShelf(editor.project, target, editor.locale, width);
+      setAnalysis(result);
+      onAnalysis(result);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  useEffect(() => {
+    void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor.project, editor.targetId, editor.locale, width]);
+
+  const improve = async () => {
+    setBusy('Searching');
+    setProgress(0);
+    const lines: string[] = [];
+    try {
+      const result = await improveShelf(editor.project, target, editor.locale, width, {
+        budget: 160,
+        themeIds: THEMES.map((t) => t.id),
+        layoutIds: Object.keys(LAYOUTS),
+        onProgress: (done, total) => setProgress(Math.round((done / total) * 100)),
+      });
+      for (const step of result.steps) {
+        if (step.after > step.before) lines.push(`screen ${step.screen}: ${step.before} to ${step.after} (${step.tried} candidates)`);
+      }
+      lines.push(`set ${result.before.score} to ${result.after.score}`);
+      editor.actions.replace(result.project as Project);
+    } finally {
+      setBusy(null);
+      setReport(lines);
+    }
+  };
+
+  return (
+    <section className="shelf-view">
+      <div className="shelf-head">
+        <div>
+          <h2>Shelf test</h2>
+          <p className="hint">
+            Rendered at the width the store actually shows it. At {width}px the design is {Math.round((width / target.width) * 1000) / 10}% of its
+            export width.
+          </p>
+        </div>
+        <div className="shelf-controls">
+          <label>
+            Display width
+            <select value={width} onChange={(e) => setWidth(Number(e.target.value))}>
+              <option value={SHELF_WIDTHS.appleNarrow}>{SHELF_WIDTHS.appleNarrow}px - Apple, 1000-1319px window</option>
+              <option value={SHELF_WIDTHS.appleWide}>{SHELF_WIDTHS.appleWide}px - Apple, 1320px and up</option>
+              <option value={SHELF_WIDTHS.appleMobile}>{SHELF_WIDTHS.appleMobile}px - Apple, narrow viewport</option>
+            </select>
+          </label>
+          <button className="ghost" onClick={() => void run()} disabled={Boolean(busy)}>
+            Re-measure
+          </button>
+          <button onClick={() => void improve()} disabled={Boolean(busy)}>
+            {busy === 'Searching' ? `Searching ${progress}%` : 'Improve set'}
+          </button>
+        </div>
+      </div>
+
+      {analysis && (
+        <div className="set-score">
+          <span className={`score-badge big ${scoreTone(analysis.set.score)}`}>{analysis.set.score}</span>
+          <div>
+            <strong>Set score</strong>
+            <p className="hint">
+              Weakest screen {analysis.set.weakest}, minus a rhythm penalty. Not an average: an average hides the one screen nobody can read.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="shelf-row">
+        {(analysis?.screens ?? []).map((screen) => (
+          <figure key={screen.index} className="shelf-card">
+            <ShelfCanvas editor={editor} index={screen.index} width={width} zoom={2} />
+            <figcaption>
+              <span className={`score-badge ${scoreTone(screen.score.score)}`}>{screen.score.score}</span>
+              <span className="shelf-metrics">
+                {screen.metrics.headlineArcmin.toFixed(0)}′ headline · {screen.metrics.contrast.toFixed(1)}:1 · {screen.metrics.words}w
+              </span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+
+      {analysis?.set.notes.length ? (
+        <ul className="shelf-notes">
+          {analysis.set.notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      ) : analysis ? (
+        <p className="hint">Every screen passes. Nothing to fix.</p>
+      ) : null}
+
+      {report.length ? (
+        <ul className="shelf-notes">
+          {report.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+export function ScoreRail({ analysis }: { analysis: ShelfAnalysis | null }) {
+  if (!analysis) return null;
+  return (
+    <div className="score-rail" title="Shelf score per screen, at the display width">
+      <span className={`score-badge ${scoreTone(analysis.set.score)}`}>{analysis.set.score}</span>
+      {analysis.screens.map((s) => (
+        <span key={s.index} className={`rail-chip ${scoreTone(s.score.score)}`} title={`screen ${s.index + 1}: ${s.score.score}`}>
+          {s.score.score}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function ListingView({ editor }: { editor: Editor }) {
+  const [width, setWidth] = useState<number>(SHELF_WIDTHS.appleNarrow);
+  return (
+    <section className="listing-view">
+      <div className="listing-head">
+        <div>
+          <h2>Listing</h2>
+          <p className="hint">How the set sits on a product page at {width}px per screenshot.</p>
+        </div>
+        <label>
+          Display width
+          <select value={width} onChange={(e) => setWidth(Number(e.target.value))}>
+            <option value={SHELF_WIDTHS.appleNarrow}>{SHELF_WIDTHS.appleNarrow}px</option>
+            <option value={SHELF_WIDTHS.appleWide}>{SHELF_WIDTHS.appleWide}px</option>
+            <option value={SHELF_WIDTHS.appleMobile}>{SHELF_WIDTHS.appleMobile}px</option>
+          </select>
+        </label>
+      </div>
+      <div className="listing-page">
+        <div className="listing-app">
+          <div className="listing-icon">{editor.project.app.name.slice(0, 1).toUpperCase()}</div>
+          <div>
+            <strong>{editor.project.app.name}</strong>
+            <p className="hint">{editor.project.app.tagline ?? 'Your tagline'}</p>
+          </div>
+        </div>
+        <div className="listing-strip">
+          {editor.project.screens.map((_, i) => (
+            <ShelfCanvas key={i} editor={editor} index={i} width={width} zoom={1} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

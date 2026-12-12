@@ -1,0 +1,10 @@
+import { demoProject, TARGETS_BY_ID } from '../packages/core/dist/index.js';
+import { mockScreenDataUrl } from '../packages/agent/src/host.ts';
+import { measureScreenAtShelf } from '../packages/agent/src/shelf.ts';
+const p = demoProject(); const t = TARGETS_BY_ID['appstore-iphone-6.9'];
+const shot = await mockScreenDataUrl('finance', 1179);
+for (const s of p.screens) s.media = { src: shot };
+const screen = { ...p.screens[0], layout: 'big-number', themeId: 'aurora' };
+const proj = { ...p, screens: [screen] };
+const r = await measureScreenAtShelf(proj, screen, t, 'en', 157, 0);
+console.log('truncated', r.metrics.truncated, 'score', r.score.score, 'fits', r.score.scores.fits);

@@ -1,0 +1,16 @@
+import { demoProject, TARGETS_BY_ID, beginCopyAudit, endCopyAudit, paintScreen, shelfTarget } from '../packages/core/dist/index.js';
+import { createCanvas } from '@napi-rs/canvas';
+import { mockScreenDataUrl, registerFonts, loadImageFromSource } from '../packages/agent/src/host.ts';
+registerFonts();
+const p = demoProject(); const t = TARGETS_BY_ID['appstore-iphone-6.9'];
+const shot = await mockScreenDataUrl('finance', 1179);
+const image = await loadImageFromSource(shot);
+const screen = { ...p.screens[0], layout: 'big-number', themeId: 'aurora', media: { src: shot } };
+const proj = { ...p, screens: [screen] };
+const shelf = shelfTarget(t, 157);
+const c = createCanvas(shelf.width, shelf.height);
+const got = [];
+beginCopyAudit((r) => got.push(r.lines));
+paintScreen(c.getContext('2d'), { project: proj, screen, target: shelf, locale: 'en', image, index: 0, total: 1 });
+endCopyAudit();
+console.log('blocks', got.length, JSON.stringify(got));
