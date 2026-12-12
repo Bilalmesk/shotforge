@@ -1,4 +1,18 @@
 :root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --text-xs: 11.5px; --text-sm: 13px; --text-md: 15px; --text-lg: 20px; --text-xl: 28px;
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 18px;
+  --ring: 2px solid #8f7bff;
+}
+
+/* One focus ring, everywhere, for keyboard users. */
+:focus-visible { outline: var(--ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+button:disabled, .pill[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+button { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+button:not(:disabled):hover { filter: brightness(1.12); }
+
+:root {
   --shell: #0a0b0f;
   --panel: #111319;
   --panel-2: #161922;
@@ -367,3 +381,10 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
   .work > * { min-width: 0; max-width: 100%; }
   .screen-list { display: flex; gap: 8px; overflow-x: auto; }
 }
+
+/* Type and spacing applied where it was hand-placed. */
+.shelf-head h2, .listing-head h2 { font-size: var(--text-xl); line-height: 1.15; margin: 0 0 var(--space-2); letter-spacing: -0.01em; }
+.shelf-head .hint, .listing-head .hint { font-size: var(--text-sm); color: rgba(255,255,255,0.62); margin: 0; max-width: 62ch; }
+.shelf-controls, .listing-controls { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin: var(--space-4) 0 var(--space-5); }
+.set-score { display: flex; gap: var(--space-4); align-items: flex-start; margin-bottom: var(--space-5); }
+.set-score .hint { font-size: var(--text-sm); color: rgba(255,255,255,0.66); margin: 0; max-width: 64ch; line-height: 1.5; }
