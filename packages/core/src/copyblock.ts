@@ -1,6 +1,6 @@
 import { alpha, readableInk } from './color.js';
 import { drawChip } from './decor.js';
-import { drawTextBlock, fitText, styleFont } from './text.js';
+import { drawTextBlock, drawTrackedLine, fitText, hasRtlScript, styleFont } from './text.js';
 import { familyFor } from './typography.js';
 import type { Ctx, Scene } from './types.js';
 
@@ -201,15 +201,15 @@ export function drawKicker(
   ctx.font = styleFont({ ...style, uppercase: true }, size);
   ctx.fillStyle = opts.color ?? theme.palette.accent;
   ctx.textBaseline = 'middle';
-  const label = text.toUpperCase();
-  const width = ctx.measureText(label).width + tracking * size * label.length;
-  const startX = opts.align === 'center' ? x - width / 2 : opts.align === 'right' ? x - width : x;
-  let cursor = startX;
-  ctx.textAlign = 'left';
-  for (const ch of label) {
-    ctx.fillText(ch, cursor, y);
-    cursor += ctx.measureText(ch).width + tracking * size;
-  }
+  // Same rule as every other run: Arabic goes down as one shaped run, because
+  // painting it a character at a time drops every join. Tracking is dropped for
+  // it rather than breaking the joins.
+  const shaped = hasRtlScript(text);
+  const label = shaped ? text : text.toUpperCase();
+  const width = shaped
+    ? ctx.measureText(label).width
+    : ctx.measureText(label).width + tracking * size * label.length;
+  drawTrackedLine(ctx, label, x, y, shaped ? 0 : tracking, size, opts.align ?? 'left');
   ctx.restore();
   return width;
 }

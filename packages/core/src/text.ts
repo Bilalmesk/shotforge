@@ -101,16 +101,25 @@ export function drawTrackedLine(
   align: 'left' | 'center' | 'right' = 'left',
 ): void {
   const prevAlign = ctx.textAlign;
+  // The canvas direction is state, and it outlives this call: every exit has to
+  // put back what it found, or the next run inherits an RTL paragraph and its
+  // punctuation and digits move.
+  const dir = ctx as unknown as { direction?: string };
+  const prevDirection = dir.direction;
   ctx.textAlign = 'left';
   const spacing = trackingEm * size;
   // Arabic must be laid out as one shaped run: per-character drawing would
   // break every join. Letter spacing is dropped for it instead.
   const shaped = hasRtlScript(text);
-  if (shaped) (ctx as unknown as { direction: string }).direction = 'rtl';
+  const restore = (): void => {
+    ctx.textAlign = prevAlign;
+    if (shaped) dir.direction = prevDirection ?? 'ltr';
+  };
+  if (shaped) dir.direction = 'rtl';
   if (!spacing || shaped) {
     ctx.textAlign = align;
     ctx.fillText(text, x, y);
-    ctx.textAlign = prevAlign;
+    restore();
     return;
   }
   const total = measure(ctx, text, ctx.font) + spacing * Math.max(0, text.length - 1);
@@ -119,8 +128,7 @@ export function drawTrackedLine(
     ctx.fillText(ch, cursor, y);
     cursor += measure(ctx, ch, ctx.font) + spacing;
   }
-  ctx.textAlign = prevAlign;
-  if (shaped) (ctx as unknown as { direction: string }).direction = 'ltr';
+  restore();
 }
 
 export function trackedWidth(ctx: Ctx, text: string, trackingEm: number, size: number): number {

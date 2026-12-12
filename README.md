@@ -127,7 +127,8 @@ editor's Copy tab already carries the locale switcher.
 
 Arabic is a first-class case, not a locale flag. Noto Naskh Arabic, Noto Kufi
 Arabic, Cairo and Tajawal are bundled under the OFL, copy renders as shaped runs
-so letters join and read right to left, right-to-left locales hang their copy on
+(headlines, subheads, kickers, captions and badges alike) so letters join and
+read right to left, right-to-left locales hang their copy on
 the right edge and mirror side-anchored compositions, and letter spacing is
 dropped for Arabic runs because drawing character by character would break
 every join. The tool supports Arabic; the words are yours to write or to have
@@ -177,9 +178,9 @@ npm run examples  # regenerate the gallery
 
 ## Known limits
 
-- Bundled fonts are Google's Latin subsets of Inter, Space Grotesk, Instrument Serif, Archivo Black, JetBrains Mono and Manrope. Non-Latin copy falls back to system fonts and will not match an export exactly.
-- The twelve layouts are tuned for portrait phones; tablets and the feature graphic use dedicated landscape compositions.
-- RTL locales flip alignment but do not get full shaping-aware layout.
+- Bundled fonts are Google's Latin subsets of Inter, Space Grotesk, Instrument Serif, Archivo Black, JetBrains Mono and Manrope, plus Noto Naskh Arabic, Noto Kufi Arabic, Cairo and Tajawal. Other scripts fall back to system fonts and will not match an export exactly.
+- The layouts are tuned for portrait phones; tablets and the feature graphic use dedicated landscape compositions.
+- Arabic is shaped and read right to left on every run, but the line breaker is still space-based: no Arabic-specific line breaking, kashida justification or Arabic-Indic digit shaping.
 - PNG exports carry an alpha channel even though every pixel is opaque; prefer JPEG.
 
 MIT licensed.
