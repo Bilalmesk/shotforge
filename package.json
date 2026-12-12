@@ -1,0 +1,33 @@
+{
+  "name": "shotforge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Design App Store and Google Play screenshots that render at exact store pixel sizes.",
+  "license": "MIT",
+  "workspaces": [
+    "packages/core",
+    "packages/web",
+    "packages/agent"
+  ],
+  "scripts": {
+    "dev": "npm --workspace @shotforge/web run dev",
+    "build": "npm run build:core && npm run build:web",
+    "build:core": "tsc -p packages/core/tsconfig.json",
+    "build:web": "npm --workspace @shotforge/web run build",
+    "typecheck": "tsc -p packages/core/tsconfig.json --noEmit && tsc -p packages/agent/tsconfig.json --noEmit && tsc -p packages/web/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "examples": "tsx packages/agent/src/cli.ts examples --out web/public/gallery",
+    "mcp": "tsx packages/agent/src/mcp.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "tsx": "^4.19.2",
+    "vite": "^6.0.5"
+  },
+  "type": "module"
+}
