@@ -198,6 +198,7 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
       >
         <strong>Drop screenshots here</strong>
         <span>or click to choose. PNG or JPG, straight off the phone or the simulator.</span>
+        <span className="drop-next">You get a card per screenshot: its palette, the crop that takes the status bar off, and any words it can read. Then press Use these screens.</span>
         <input
           ref={input}
           type="file"
