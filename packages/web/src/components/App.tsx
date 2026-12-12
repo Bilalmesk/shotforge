@@ -5,6 +5,7 @@ import Stage from './Stage';
 import Inspector from './Inspector';
 import ShelfView, { ListingView, ScoreRail } from './ShelfView';
 import ImportView from './ImportView';
+import ErrorBoundary from './ErrorBoundary';
 import type { ShelfAnalysis } from '../shelf';
 import { downloadBlob } from '../host';
 
@@ -114,6 +115,7 @@ export default function App() {
           Themes &amp; docs
         </a>
       </header>
+      <ErrorBoundary onReset={() => setView('design')}>
       {view === 'design' ? (
         <main className="work">
           <ScreenList editor={editor} />
@@ -133,6 +135,7 @@ export default function App() {
           <ImportView onDone={() => setView('design')} />
         </main>
       )}
+      </ErrorBoundary>
       <ScoreRail analysis={analysis} />
     </div>
   );

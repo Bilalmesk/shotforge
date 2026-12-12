@@ -20,6 +20,18 @@ interface ReadFile {
   headline: string;
 }
 
+const EMPTY_READ: ScreenshotRead = {
+  size: { width: 0, height: 0 },
+  crop: { top: 0, bottom: 0, left: 0, right: 0 },
+  palette: { background: '#000000', surface: '#111111', ink: '#ffffff', accent: '#888888', accentAlt: '#888888', dark: true },
+  density: 0,
+  bands: [],
+  lines: [],
+  phrases: [],
+  ocr: 'unavailable',
+  notes: [],
+};
+
 async function pixelsOf(file: File): Promise<{ width: number; height: number; data: Uint8ClampedArray; image: HTMLImageElement }> {
   const url = URL.createObjectURL(file);
   try {
@@ -95,8 +107,9 @@ export default function ImportView({ onDone }: { onDone: () => void }) {
         const updated: ReadFile = { ...entry, words, wordsState: words ? 'done' : 'unavailable', wordsNote: note };
         next[next.length - 1] = updated;
         setFiles((f) => f.map((x) => (x === entry ? updated : x)));
-      } catch {
-        setFiles((f) => [...f, { name: file.name, media: '', read: null as never, words: null, wordsState: 'unavailable', wordsNote: 'this file could not be read as an image', headline: '' }]);
+      } catch (error) {
+        // Show what failed instead of taking the whole app down with it.
+        setFiles((f) => [...f, { name: file.name, media: '', read: EMPTY_READ, words: null, wordsState: 'unavailable', wordsNote: 'this file could not be read as an image', headline: '' }]);
       }
     }
     setBusy(false);
