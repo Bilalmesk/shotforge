@@ -419,3 +419,34 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
   font-size: var(--text-sm, 13px);
   max-width: 62ch;
 }
+
+/* ── Set Architect ───────────────────────────────────────────────────── */
+.architect { padding: 24px; max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.architect-head h2 { margin: 0 0 6px; }
+.architect-lede { margin: 0; color: var(--muted, #8a90a0); max-width: 70ch; line-height: 1.5; }
+.verdict { border-radius: 14px; padding: 16px 18px; border: 1px solid rgba(255,255,255,0.12); }
+.verdict.ok { background: rgba(70, 200, 140, 0.10); border-color: rgba(70, 200, 140, 0.45); }
+.verdict.warn { background: rgba(255, 170, 60, 0.10); border-color: rgba(255, 170, 60, 0.45); }
+.verdict strong { display: block; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; margin-bottom: 6px; }
+.verdict p { margin: 0; line-height: 1.5; }
+.deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.deck-slot { border: 1px solid rgba(255,255,255,0.10); border-radius: 14px; overflow: hidden; background: rgba(255,255,255,0.03); }
+.deck-slot-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.deck-num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: rgba(255,255,255,0.12); }
+.deck-job { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+.deck-poster { width: 100%; height: auto; display: block; border-top: 1px solid rgba(255,255,255,0.08); border-bottom: 1px solid rgba(255,255,255,0.08); background: #000; }
+.deck-slot-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.deck-caption { margin: 0; font-weight: 600; line-height: 1.35; }
+.deck-brief { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted, #8a90a0); }
+.deck-evidence { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.5; color: var(--muted, #8a90a0); }
+.dropped ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }
+.claims { display: flex; flex-direction: column; gap: 10px; }
+.claim-row { display: grid; grid-template-columns: 24px 1fr 130px auto; gap: 10px; align-items: center; }
+.claim-row input[type="text"] { width: 100%; }
+.claim-index { opacity: 0.6; font-size: 12px; text-align: right; }
+@media (max-width: 700px) {
+  .architect { padding: 14px; gap: 16px; }
+  .deck { grid-template-columns: 1fr; }
+  .claim-row { grid-template-columns: 20px 1fr; grid-template-areas: 'idx caption' '. strength' '. use'; }
+  .claim-row select, .claim-row button { grid-column: 2; }
+}
