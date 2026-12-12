@@ -349,6 +349,9 @@ export interface Screen {
   background?: ScreenBackground;
   /** Per-screen device overrides. */
   device?: ScreenDevice;
+  /** The claim this screen makes, in the author's words, and how strongly they
+   * would defend it. The set architect orders a deck from these. */
+  claim?: { text: string; strength: ClaimStrength };
   /** Writing style for this screen only. */
   style?: StyleId;
   hidden?: boolean;

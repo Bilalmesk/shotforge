@@ -25,7 +25,7 @@ export default function App() {
   useEffect(() => {
     const first = editor.project.screens[0];
     if (!first?.media && editor.project.name === 'My screenshot set') {
-      void editor.actions.loadDemo();
+      void editor.actions.loadDemoSet();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -90,7 +90,10 @@ export default function App() {
         <button className="ghost icon" onClick={editor.actions.redo} disabled={!editor.future.length} title="Redo (Shift+Cmd/Ctrl+Z)">
           ↷
         </button>
-        <button onClick={() => void editor.actions.loadDemo()}>Load demo</button>
+        <button onClick={() => void editor.actions.loadDemoSet()}>Load demo</button>
+        <button className="ghost" onClick={() => void editor.actions.loadDemo()} title="A set that cannot carry a funnel, to show the refusal">
+          Weak demo
+        </button>
         <label className="ghost" style={{ margin: 0 }}>
           <input
             type="file"

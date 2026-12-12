@@ -133,6 +133,20 @@ export function useEditor() {
       addLocale: (code: string, label: string) =>
         patch((p) => (p.locales.some((l) => l.code === code) ? p : { ...p, locales: [...p.locales, { code, label }] })),
       setDefaultLocale: (code: string) => patch((p) => ({ ...p, defaultLocale: code })),
+      // The default demo is the ONCF set: eight real screens with captions and
+      // claims, so the first thing anyone sees on the Deck screen is a deck
+      // rather than a refusal.
+      loadDemoSet: async () => {
+        const base = import.meta.env.BASE_URL;
+        const res = await fetch(`${base}demo/oncf-set.json`);
+        const demo = (await res.json()) as Project;
+        demo.screens = demo.screens.map((s) => ({
+          ...s,
+          media: s.media?.src ? { ...s.media, src: `${base}${s.media.src.replace(/^\//, '')}` } : s.media,
+        }));
+        replace(demo);
+        setState((st) => ({ ...st, locale: demo.defaultLocale }));
+      },
       loadDemo: async () => {
         const demo = demoProject();
         const kinds = ['finance', 'habits', 'music', 'recipes'] as const;

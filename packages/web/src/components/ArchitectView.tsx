@@ -47,7 +47,10 @@ function SlotPoster({ render }: { render: ShelfRender | undefined }) {
 export default function ArchitectView({ editor }: { editor: Editor }) {
   const { project, target, locale } = editor;
   const [claims, setClaims] = useState<ClaimRow[]>(() =>
-    project.screens.map((s) => ({ caption: s.copy?.[locale]?.headline ?? s.copy?.[project.defaultLocale]?.headline ?? '', strength: 'supported' })),
+    project.screens.map((s) => ({
+      caption: s.claim?.text ?? s.copy?.[locale]?.headline ?? s.copy?.[project.defaultLocale]?.headline ?? '',
+      strength: s.claim?.strength ?? 'supported',
+    })),
   );
   const [report, setReport] = useState<ArchitectReport | null>(null);
   const [renders, setRenders] = useState<ShelfRender[]>([]);
@@ -57,8 +60,8 @@ export default function ArchitectView({ editor }: { editor: Editor }) {
   useEffect(() => {
     setClaims((rows) =>
       project.screens.map((s, i) => ({
-        caption: rows[i]?.caption ?? s.copy?.[locale]?.headline ?? s.copy?.[project.defaultLocale]?.headline ?? '',
-        strength: rows[i]?.strength ?? 'supported',
+        caption: rows[i]?.caption ?? s.claim?.text ?? s.copy?.[locale]?.headline ?? s.copy?.[project.defaultLocale]?.headline ?? '',
+        strength: rows[i]?.strength ?? s.claim?.strength ?? 'supported',
       })),
     );
     setReport(null);
