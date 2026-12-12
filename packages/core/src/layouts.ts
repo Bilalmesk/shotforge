@@ -195,7 +195,7 @@ const posterType: LayoutFn = (scene) => {
   const copy = drawCopy(
     scene,
     { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
-    { align: copyAlign(scene), maxHeadlineLines: 4, headlinePx: STAGE_LADDER.headlinePx * 1.1 },
+    { align: copyAlign(scene), headlinePx: STAGE_LADDER.headlinePx * 1.1 },
   );
 
   const panelY = Math.max(H * 0.5, H * STAGE_LADDER.copyTop + copy.height + H * STAGE_LADDER.gap);
@@ -281,7 +281,7 @@ const magazine: LayoutFn = (scene) => {
   drawKicker(scene, scene.project.app.name, P, ruleY - 32 * u, { color: alpha(theme.palette.ink, 0.7), size: 24 });
   drawKicker(scene, `${scene.index + 1} / ${scene.total}`, W - P, ruleY - 32 * u, { color: alpha(theme.palette.ink, 0.45), size: 24, align: 'right' });
 
-  drawCopy(scene, { x: P, y: H * 0.105, w: W - P * 2, h: H * 0.3 }, { align: 'left', maxHeadlineLines: 4, headlineScale: 1.16 });
+  drawCopy(scene, { x: P, y: H * 0.105, w: W - P * 2, h: H * 0.3 }, { align: 'left', headlineScale: 1.16 });
 
   const captionY = H * 0.455;
   hairline(ctx, P, captionY, W - P, captionY, alpha(theme.palette.ink, 0.18), 1.5 * u);
@@ -461,7 +461,7 @@ export function paintLandscape(scene: Scene): void {
   drawCopy(
     scene,
     { x: P, y: H * 0.16, w: leftW - P * 0.4, h: H * 0.62 },
-    { align: 'left', maxHeadlineLines: 4, headlineScale: 0.92 },
+    { align: 'left', headlineScale: 0.92 },
   );
   const box = { x: leftW + W * 0.02, y: H * 0.06, w: W - leftW - P, h: H * 0.88 };
   drawDevice(ctx, {
@@ -544,7 +544,7 @@ const bigNumber: LayoutFn = (scene) => {
   const copy = drawCopy(
     scene,
     { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
-    { align: 'left', maxHeadlineLines: 4, headlinePx: STAGE_LADDER.headlinePx },
+    { align: 'left', headlinePx: STAGE_LADDER.headlinePx },
   );
   const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
   const C = contentBox(scene);
@@ -596,7 +596,7 @@ const doubleDevice: LayoutFn = (scene) => {
   const copy = drawCopy(
     scene,
     { x: P, y: H * STAGE_LADDER.copyTop, w: W - P * 2, h: H * STAGE_LADDER.copyBox },
-    { align: copyAlign(scene), maxHeadlineLines: 4, headlinePx: STAGE_LADDER.headlinePx },
+    { align: copyAlign(scene), headlinePx: STAGE_LADDER.headlinePx },
   );
   const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
   const gap = H * STAGE_LADDER.gap;
@@ -702,7 +702,7 @@ const quote: LayoutFn = (scene) => {
   const copy = drawCopy(
     scene,
     { x: P + W * 0.02, y: H * STAGE_LADDER.copyTop, w: W - P * 2 - W * 0.04, h: H * STAGE_LADDER.copyBox },
-    { align: 'left', maxHeadlineLines: 4, headlinePx: STAGE_LADDER.headlinePx },
+    { align: 'left', headlinePx: STAGE_LADDER.headlinePx },
   );
   const copyBottom = H * STAGE_LADDER.copyTop + copy.height;
   const C = contentBox(scene);

@@ -84,7 +84,10 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   // shelf size the fit comes up short on three, and the cut is invisible at
   // 1320 px and fatal at 230 px.
   const headlineWords = copy.headline.trim().split(/\s+/).filter(Boolean).length;
-  const maxLines = opts.maxHeadlineLines ?? (headlineWords >= 7 ? 4 : 3);
+  // The line budget follows the copy, not the theme: an eleven-word headline in
+  // an uppercase face needs a fifth line at shelf size, and cutting it is worse
+  // than a taller block.
+  const maxLines = opts.maxHeadlineLines ?? (headlineWords >= 10 ? 5 : headlineWords >= 7 ? 4 : 3);
   const headFit = fitText(ctx, copy.headline, headStyle, rect.w, maxLines, { scale: headScale });
   let headSize = headFit.fontSize;
   const naturalHeight = headFit.lines.length * headSize * headStyle.lineHeight;
