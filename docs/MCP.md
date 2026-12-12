@@ -134,6 +134,60 @@ exported PNG, a right-to-left locale hangs its copy on the right edge and
 mirrors side-anchored compositions. Letter spacing is dropped for Arabic runs,
 because drawing character by character would break every join.
 
+## The shelf test
+
+A store page shows a screenshot a few hundred pixels wide and people decide
+from that. `shelf_preview`, `analyze_screens`, `score_set` and `improve_set`
+render at that width, measure the result, and re-compose until it passes.
+
+Display widths used (CSS px, measured on the live Apple product page):
+
+| surface | width |
+| --- | --- |
+| Apple product page, window 1000-1319 px | 157 |
+| Apple product page, window 1320 px and up | 230 |
+| Apple product page, narrow viewport | 300 |
+
+TO VERIFY, not yet measured, and therefore not used as a default anywhere:
+Google Play's screenshot width on a desktop listing, and the width of a
+screenshot in the App Store app's search results. Treat both as open questions
+until someone measures them on the live surface.
+
+Five measurements per screen, all read from the rendered pixels:
+
+- **headline size**, in arcminutes, from the tallest run of ink in the copy
+  area (96 dpi reference, 400 mm viewing distance, both stated so it can be
+  re-derived)
+- **contrast**, WCAG ratio between the strongest ink and the modal ground of
+  the copy area
+- **subject detail**, edge energy inside the device shell, 0..1
+- **copy load**, words across headline and support line
+- **rhythm**, the spread of headline sizes across the deck
+
+The set scores at its weakest screen, minus a rhythm penalty. Not an average: an
+average hides the one screen nobody can read. Every score is returned next to
+the raw number behind it, so a disagreement can be argued with numbers.
+
+```json
+> analyze_screens {"path":"./shots/ledger.json","width":157}
+{"screens":[{"index":1,"metrics":{"headlineArcmin":77.3,"contrast":11.8,"subjectDetail":0.36,"words":12},"score":73}],
+ "set":{"score":41,"weakest":53,"notes":["screen 3: 14 words of copy"]}}
+
+> score_set {"path":"./shots/ledger.json"}
+{"score":41,"weakest":53,"notes":[...]}
+
+> shelf_preview {"path":"./shots/ledger.json","out_dir":"./shots/shelf"}
+{"width":157,"files":[{"screen":1,"path":"shots/shelf/screen-1-157px.png","width":157,"height":341}]}
+
+> improve_set {"path":"./shots/ledger.json","out_path":"./shots/ledger-tuned.json","budget":240}
+{"before":41,"after":64,"steps":[{"screen":3,"score":67,"now":73,"theme":"aurora","layout":"hero-top","tried":240}]}
+```
+
+`improve_set` searches themes, layouts and shorter copy per screen, but it
+judges every candidate by what it does to the whole set with the other screens
+held still. Optimising each screen on its own makes the deck incoherent: two
+screens jump to 100, the rest stay put, and the rhythm penalty eats the gain.
+
 ## A real session
 
 ```

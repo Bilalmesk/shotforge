@@ -21,12 +21,21 @@ export interface RenderInput {
 /** Assemble the scene description every painter works from. */
 export function buildScene(ctx: Ctx, input: RenderInput): Scene {
   const { project, screen, target } = input;
-  const theme = resolveTheme(project, screen);
+  const resolvedTheme = resolveTheme(project, screen);
   const copy = resolveCopy(project, screen, input.locale);
   const device = DEVICES[target.device] ?? DEVICES['iphone-6.9'];
   const landscape = target.width > target.height;
   const u = landscape ? target.height / 1200 : target.width / 1320;
   const locale = project.locales.find((l) => l.code === input.locale);
+  // Copy type is authored in px at the 1320px reference width, so it has to
+  // follow the canvas the way every other measurement does. Without this a
+  // 157px shelf render draws full-size type into a small canvas and the
+  // composition falls apart; with it the shelf render matches a downscaled
+  // full-size render.
+  const theme = {
+    ...resolvedTheme,
+    typography: { ...resolvedTheme.typography, scale: (resolvedTheme.typography.scale ?? 1) * u },
+  };
   return {
     ctx,
     W: target.width,

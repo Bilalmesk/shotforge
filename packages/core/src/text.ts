@@ -62,7 +62,10 @@ export function fitText(
 ): FitResult {
   const scale = opts.scale ?? 1;
   const maxSize = (opts.maxSize ?? style.size) * scale;
-  const minSize = Math.max(10, (opts.minSize ?? style.size * 0.52) * scale);
+  // The floor is a fraction of the style's own size, never an absolute px
+  // value: at a 157px shelf width an absolute floor would pin the type and the
+  // composition would stop matching a downscaled full-size render.
+  const minSize = Math.max(style.size * 0.18, (opts.minSize ?? style.size * 0.52) * scale);
   const apply = (t: string) => (style.uppercase ? t.toUpperCase() : t);
   const body = apply(text);
   let size = maxSize;

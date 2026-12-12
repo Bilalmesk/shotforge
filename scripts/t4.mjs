@@ -1,0 +1,11 @@
+import { demoProject, TARGETS_BY_ID } from '../packages/core/dist/index.js';
+import { mockScreenDataUrl } from '../packages/agent/src/host.ts';
+import { improveSet } from '../packages/agent/src/shelf.ts';
+const p = demoProject(); const t = TARGETS_BY_ID['appstore-iphone-6.9'];
+const shot = await mockScreenDataUrl('finance', 1179);
+for (const s of p.screens) s.media = { src: shot };
+const t0 = Date.now();
+const run = await improveSet(p, t, 'en', 157, 240);
+console.log('set', run.before.score, '->', run.after.score);
+for (const s of run.steps) console.log(` screen ${s.screen}: ${s.before} -> ${s.after} via ${s.best.themeId}/${s.best.layout} tried ${s.tried}`);
+console.log('ms', Date.now() - t0, 'notes', run.after.notes.slice(0,3));

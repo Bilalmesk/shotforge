@@ -34,6 +34,8 @@ import {
 import { createCanvas } from '@napi-rs/canvas';
 import { loadImageFromSource } from './host.js';
 import { exportBundle, readJson, registerFonts, renderScreenImage, writeJson } from './host.js';
+import { analyzeProject, improveSet, shelfRender } from './shelf.js';
+import { SHELF_WIDTHS } from '@shotforge/core';
 
 const server = new McpServer({ name: 'shotforge', version: '0.1.0' });
 
@@ -768,6 +770,140 @@ server.registerTool(
       await mkdir(path.dirname(path.resolve(out_path)), { recursive: true });
       await writeFile(out_path, canvas.encodeSync('png'));
       return ok({ path: out_path, width: storeTarget.width, height: storeTarget.height, layers: layers.length });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+// ---------------------------------------------------------------------------
+// The shelf test
+// ---------------------------------------------------------------------------
+
+const shelfArgs = {
+  width: z.number().int().min(80).max(400).optional().describe('Display width in CSS px; defaults to 157, Apple\'s product page at 1000-1319px'),
+  locale: z.string().optional(),
+  target: z.string().optional().describe('Store target id the screens are designed for; defaults to the project device\'s App Store target'),
+};
+
+function targetFor(project: Project, id?: string) {
+  if (id) {
+    const found = TARGETS_BY_ID[id];
+    if (!found) throw new Error(`Unknown target "${id}". Call list_store_targets for the ids.`);
+    return found;
+  }
+  const found = STORE_TARGETS.find((t) => t.device === project.device && t.store !== 'googleplay');
+  return found ?? TARGETS_BY_ID['appstore-iphone-6.9']!;
+}
+
+server.registerTool(
+  'shelf_preview',
+  {
+    title: 'Render at shelf size',
+    description:
+      'Render screens at the width a store page actually displays them, so the set can be judged at the size a person sees. Returns the files, their exact size, and the five measurements for each screen. Default width 157px, Apple\'s product page at a 1000-1319px window.',
+    inputSchema: {
+      path: z.string(),
+      out_dir: z.string().optional().describe('Where to write the PNGs; defaults to ./shelf next to the project'),
+      screens: z.array(z.number().int().min(1)).optional(),
+      ...shelfArgs,
+    },
+  },
+  async ({ path: file, out_dir, screens, width, locale, target }) => {
+    try {
+      const project = await load(file);
+      const storeTarget = targetFor(project, target);
+      const w = width ?? SHELF_WIDTHS.appleNarrow;
+      const code = locale ?? project.defaultLocale;
+      const dir = out_dir ?? path.join(path.dirname(path.resolve(file)), 'shelf');
+      await mkdir(dir, { recursive: true });
+      const picked = (screens ?? project.screens.map((_, i) => i + 1)).map((n) => n - 1);
+      const out = [];
+      for (const i of picked) {
+        const screen = screenAt(project, i + 1);
+        const render = await shelfRender(project, screen, storeTarget, code, w, i);
+        const name = `screen-${i + 1}-${w}px.png`;
+        await writeFile(path.join(dir, name), render.canvas.encodeSync('png'));
+        out.push({ screen: i + 1, path: path.join(dir, name), width: render.target.width, height: render.target.height });
+      }
+      const analysis = await analyzeProject(project, storeTarget, code, w);
+      return ok({ width: w, files: out, scores: analysis.screens.map((s) => ({ screen: s.index, score: s.score })) });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'analyze_screens',
+  {
+    title: 'Analyze a set at shelf size',
+    description:
+      'Measure every screen at the width a store displays it: headline size in arcminutes, contrast against the pixels behind the type, detail inside the device, and copy load. Returns the raw numbers next to each score so they can be argued with.',
+    inputSchema: { path: z.string(), ...shelfArgs },
+  },
+  async ({ path: file, width, locale, target }) => {
+    try {
+      const project = await load(file);
+      const storeTarget = targetFor(project, target);
+      const analysis = await analyzeProject(project, storeTarget, locale ?? project.defaultLocale, width ?? SHELF_WIDTHS.appleNarrow);
+      return ok(analysis);
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'score_set',
+  {
+    title: 'Score the set',
+    description:
+      'The set score: the weakest screen, minus a penalty for a deck whose screens do not hold together. Not an average, because an average hides the one screen nobody can read. Returns the notes that explain the number.',
+    inputSchema: { path: z.string(), ...shelfArgs },
+  },
+  async ({ path: file, width, locale, target }) => {
+    try {
+      const project = await load(file);
+      const storeTarget = targetFor(project, target);
+      const analysis = await analyzeProject(project, storeTarget, locale ?? project.defaultLocale, width ?? SHELF_WIDTHS.appleNarrow);
+      return ok({ score: analysis.set.score, weakest: analysis.set.weakest, notes: analysis.set.notes, screens: analysis.screens.map((s) => ({ screen: s.index, score: s.score })) });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'improve_set',
+  {
+    title: 'Re-compose until it reads',
+    description:
+      'Search each screen across themes, layouts and shorter copy, keep the candidate that scores best at shelf size, and report the before and after. Writes the improved project to out_path when given, otherwise leaves the file alone and only reports.',
+    inputSchema: {
+      path: z.string(),
+      out_path: z.string().optional().describe('Where to write the improved project; omit to only report'),
+      screens: z.array(z.number().int().min(1)).optional(),
+      budget: z.number().int().min(20).max(2000).optional().describe('Candidate renders per screen, default 480'),
+      ...shelfArgs,
+    },
+  },
+  async ({ path: file, out_path, screens, budget, width, locale, target }) => {
+    try {
+      const project = await load(file);
+      const storeTarget = targetFor(project, target);
+      const code = locale ?? project.defaultLocale;
+      const w = width ?? SHELF_WIDTHS.appleNarrow;
+      const picked = (screens ?? project.screens.map((_, i) => i + 1)).map((n) => n - 1);
+      const run = await improveSet(project, storeTarget, code, w, budget ?? 240, picked);
+      if (out_path) await writeJson(out_path, run.project);
+      return ok({
+        before: run.before.score,
+        after: run.after.score,
+        steps: run.steps.map((s) => ({ screen: s.screen, score: s.before, now: s.after, theme: s.best.themeId, layout: s.best.layout, headline: s.best.headline, tried: s.tried })),
+        notes: run.after.notes,
+        wrote: out_path ?? null,
+      });
     } catch (error) {
       return fail(error);
     }
