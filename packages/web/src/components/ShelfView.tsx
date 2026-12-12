@@ -7,26 +7,31 @@ import { analyzeShelf, improveShelf, shelfRender, type ShelfAnalysis } from '../
  * The score as something a person can act on: which screen is holding the set
  * back and what to do about it. No weighting, no formula.
  */
-function weakestSentence(analysis: ShelfAnalysis): string {
+function weakestSentence(analysis: ShelfAnalysis, hasImage: (index: number) => boolean): string {
   const num = (s: any) => (typeof s.score === 'number' ? s.score : (s.score?.score ?? 0));
   const list = [...analysis.screens].sort((a: any, b: any) => num(a) - num(b));
   const weakest: any = list[0];
   if (!weakest) return 'Add a screen to score the set.';
-  const index = weakest.index ?? weakest.screen ?? 1;
+  // Screen numbers are 1-based in the notes and in everything a person reads.
+  const zero = Number(weakest.index ?? weakest.screen ?? 0);
+  const shown = zero + 1;
+  if (!hasImage(zero)) {
+    return `Screen ${shown} has no screenshot yet. Drop one on it in Design, then this measures how it reads at shelf size.`;
+  }
   const score = Math.round(num(weakest));
-  const note = analysis.set.notes.find((n) => n.startsWith(`screen ${index}`)) ?? '';
+  const note = analysis.set.notes.find((n) => n.startsWith(`screen ${shown}: `)) ?? '';
   const why = note.replace(/^screen \d+: /, '').replace(/\.$/, '');
   if (why === 'no headline yet') {
-    return `Screen ${index} has no headline yet. Write one in Copy and this measures how it reads at shelf size.`;
+    return `Screen ${shown} has no headline yet. Write one in Copy and this measures how it reads at shelf size.`;
   }
-  if (score >= 70) return `All ${analysis.screens.length} screens read at shelf size. The weakest is screen ${index}, and nothing here needs fixing.`;
+  if (score >= 70) return `All ${analysis.screens.length} screens read at shelf size. The weakest is screen ${shown}, and nothing here needs fixing.`;
   const reason = why ? `: ${why}` : '';
-  return `Screen ${index} is holding the set back at ${score}${reason}. Improving the set re-composes it and keeps your words.`;
+  return `Screen ${shown} is holding the set back at ${score}${reason}. Improving the set re-composes it and keeps your words.`;
 }
 
 /** The per-screen line under a poster: the reason it scored that way, in words. */
 function screenVerdict(notes: string[], index: number): string {
-  const note = notes.find((n) => n.startsWith(`screen ${index}: `));
+  const note = notes.find((n) => n.startsWith(`screen ${index + 1}: `));
   if (note) return note.replace(/^screen \d+: /, '');
   return 'reads at this size';
 }
@@ -154,7 +159,7 @@ export default function ShelfView({ editor, onAnalysis }: { editor: Editor; onAn
           <span className={`score-badge big ${scoreTone(analysis.set.score)}`}>{analysis.set.score}</span>
           <div>
             <strong>Set score</strong>
-            <p className="hint">{weakestSentence(analysis)}</p>
+            <p className="hint">{weakestSentence(analysis, (i) => Boolean(editor.project.screens[i]?.media?.src))}</p>
           </div>
         </div>
       )}
@@ -165,7 +170,11 @@ export default function ShelfView({ editor, onAnalysis }: { editor: Editor; onAn
             <ShelfCanvas editor={editor} index={screen.index} width={width} zoom={2} />
             <figcaption>
               <span className={`score-badge ${scoreTone(screen.score.score)}`}>{screen.score.score}</span>
-              <span className="shelf-metrics">{screenVerdict(analysis?.set.notes ?? [], screen.index)}</span>
+              <span className="shelf-metrics">
+                {editor.project.screens[screen.index]?.media?.src
+                  ? screenVerdict(analysis?.set.notes ?? [], screen.index)
+                  : 'no screenshot yet'}
+              </span>
             </figcaption>
           </figure>
         ))}
