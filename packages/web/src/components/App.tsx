@@ -16,8 +16,10 @@ export default function App() {
   const editor = useEditor();
   const [tab, setTab] = useState<Tab>('theme');
   const [view, setView] = useState<'design' | 'shelf' | 'listing' | 'deck' | 'import'>(() => {
+    // A link can open straight into a view, which is how the demo is shown and
+    // how a screenshot of a phone-sized screen is taken without a click.
     const requested = new URLSearchParams(window.location.search).get('view');
-    return requested === 'shelf' || requested === 'listing' || requested === 'import' ? requested : 'design';
+    return requested === 'deck' || requested === 'shelf' || requested === 'listing' || requested === 'import' ? requested : 'design';
   });
   const [analysis, setAnalysis] = useState<ShelfAnalysis | null>(null);
 

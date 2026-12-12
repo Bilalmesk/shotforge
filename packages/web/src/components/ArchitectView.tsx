@@ -69,6 +69,11 @@ export default function ArchitectView({ editor }: { editor: Editor }) {
   }, [project.screens.length, locale]);
 
   const resolvedTarget = target;
+  const autoBuild = useMemo(() => new URLSearchParams(window.location.search).get('build') === '1', []);
+  useEffect(() => {
+    if (autoBuild) void build();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoBuild]);
 
   async function build() {
     setBusy(true);
