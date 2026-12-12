@@ -1,4 +1,5 @@
 import { DEVICES, STORE_TARGETS } from './specs.js';
+import { applyStyle } from './typography.js';
 import { getTheme } from './themes.js';
 import type { Copy, Locale, Project, ResolvedCopy, Screen, Theme } from './types.js';
 
@@ -133,7 +134,9 @@ export function demoProject(): Project {
 export function resolveTheme(project: Project, screen?: Screen): Theme {
   const theme = getTheme(screen?.themeId ?? project.themeId);
   const palette = { ...theme.palette, ...(project.palette ?? {}), ...(screen?.palette ?? {}) };
-  return { ...theme, palette };
+  const style = screen?.style ?? project.style;
+  const typography = applyStyle(theme.typography, style);
+  return { ...theme, palette, typography };
 }
 
 /** Locale fallback: requested locale, then project default, then the first one

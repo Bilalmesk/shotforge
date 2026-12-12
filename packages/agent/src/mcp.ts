@@ -15,17 +15,24 @@ import {
   STORE_TARGETS,
   TARGETS_BY_ID,
   LAYOUT_LABELS,
+  STYLES,
   addScreen,
   createProject,
   demoProject,
+  fontCatalog,
   normalizeProject,
+  paintScreen,
   planExports,
   resolveCopy,
   setCopy,
   summarizeJobs,
   validateProject,
+  type Layer,
   type Project,
+  type Screen,
 } from '@shotforge/core';
+import { createCanvas } from '@napi-rs/canvas';
+import { loadImageFromSource } from './host.js';
 import { exportBundle, readJson, registerFonts, renderScreenImage, writeJson } from './host.js';
 
 const server = new McpServer({ name: 'shotforge', version: '0.1.0' });
@@ -491,6 +498,276 @@ server.registerTool(
         issues,
         wouldExport: summarizeJobs(jobs),
       });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+// ---------------------------------------------------------------------------
+// Composed scenes and the type system
+// ---------------------------------------------------------------------------
+
+const layerSchema = z.object({
+  kind: z.enum(['text', 'rect', 'ellipse', 'line', 'image', 'device', 'chip']),
+  x: z.number().describe('Left edge as a fraction of the canvas width (0..1)'),
+  y: z.number().describe('Top edge as a fraction of the canvas height (0..1)'),
+  w: z.number().optional().describe('Width as a fraction of the canvas width'),
+  h: z.number().optional().describe('Height as a fraction of the canvas height'),
+  rotation: z.number().optional().describe('Degrees, clockwise, about the layer centre'),
+  opacity: z.number().min(0).max(1).optional(),
+  z: z.number().optional().describe('Paint order; lower paints first'),
+  anchor: z.enum(['top-left', 'center']).optional(),
+  text: z.string().optional(),
+  font: z
+    .object({
+      family: z.enum(['Inter', 'Space Grotesk', 'Instrument Serif', 'Archivo Black', 'JetBrains Mono', 'Manrope', 'Archivo Narrow', 'Oswald', 'Caveat', 'Noto Naskh Arabic', 'Noto Kufi Arabic', 'Cairo', 'Tajawal']).optional(),
+      weight: z.number().optional(),
+      size: z.number().optional().describe('px at the 1320px reference width'),
+      tracking: z.number().optional(),
+      lineHeight: z.number().optional(),
+      uppercase: z.boolean().optional(),
+      italic: z.boolean().optional(),
+    })
+    .optional(),
+  fill: z.string().optional(),
+  radius: z.number().optional().describe('Corner radius as a fraction of the shorter side'),
+  stroke: z.object({ color: z.string(), width: z.number() }).optional(),
+  src: z.string().optional().describe('Image data URL, or a key in the images map'),
+  fit: z.enum(['cover', 'contain']).optional(),
+  device: z.enum(['iphone-6.9', 'iphone-6.5', 'iphone-5.5', 'ipad-13', 'android-phone', 'android-tablet']).optional(),
+  tilt: z.number().optional(),
+  frame: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+  shadow: z.number().optional(),
+});
+
+const deviceSchema = z.object({
+  key: z.enum(['iphone-6.9', 'iphone-6.5', 'iphone-5.5', 'ipad-13', 'android-phone', 'android-tablet']).optional(),
+  scale: z.number().min(0.2).max(1.6).optional(),
+  tilt: z.number().optional(),
+  x: z.number().optional().describe('Nudge right, as a fraction of the canvas width'),
+  y: z.number().optional().describe('Nudge down, as a fraction of the canvas height'),
+  crop: z.number().min(0).max(1).optional().describe('Deliberate bottom crop; 0 keeps the whole device'),
+  frame: z.enum(['theme', 'none', 'flat']).optional(),
+  show_frame: z.boolean().optional(),
+});
+
+server.registerTool(
+  'list_styles',
+  {
+    title: 'List writing styles',
+    description:
+      'The writing styles a project or screen can use (grotesque, display, serif, condensed, mono, script) with the Latin and Arabic family each pairs, plus every bundled font family and the script it covers.',
+    inputSchema: {},
+  },
+  async () => {
+    try {
+      return ok({ styles: STYLES, fonts: fontCatalog() });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'set_style',
+  {
+    title: 'Set the writing style',
+    description:
+      'Set the writing style for the project, or for one screen when screen is given. Each style carries its own Arabic family, so Arabic copy keeps the same voice instead of falling back.',
+    inputSchema: {
+      path: z.string(),
+      style: z.enum(['grotesque', 'display', 'serif', 'condensed', 'mono', 'script']).describe('Style id from list_styles'),
+      screen: z.number().int().min(1).optional(),
+    },
+  },
+  async ({ path: file, style, screen }) => {
+    try {
+      const project = await load(file);
+      if (!STYLES.some((s) => s.id === style)) throw new Error(`Unknown style "${style}". Call list_styles for the ids.`);
+      if (screen == null) {
+        await writeJson(file, { ...project, style });
+        return ok({ path: file, style, scope: 'project' });
+      }
+      const target = screenAt(project, screen);
+      const next: Project = {
+        ...project,
+        screens: project.screens.map((s) => (s.id === target.id ? { ...s, style } : s)),
+      };
+      await writeJson(file, next);
+      return ok({ path: file, style, scope: `screen ${screen}` });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'set_scene_layers',
+  {
+    title: 'Compose a screen from layers',
+    description:
+      'Replace a screen with a composed scene: an ordered list of layers (text, rect, ellipse, line, image, device, chip) with their own position, size, rotation, opacity and z-order. Geometry is fractions of the canvas, so it renders correctly at every store size. Setting layers makes the screen stop using its preset layout; pass an empty array to go back to the layout.',
+    inputSchema: {
+      path: z.string(),
+      screen: z.number().int().min(1).describe('1-based screen number'),
+      layers: z.array(layerSchema).describe('Layers in paint order'),
+    },
+  },
+  async ({ path: file, screen, layers }) => {
+    try {
+      const project = await load(file);
+      const target = screenAt(project, screen);
+      const next: Project = {
+        ...project,
+        screens: project.screens.map((s) => (s.id === target.id ? { ...s, layers: layers as Layer[] } : s)),
+      };
+      await writeJson(file, next);
+      return ok({ path: file, screen, layers: layers.length, mode: layers.length ? 'composed' : 'layout' });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'set_background',
+  {
+    title: 'Set the background',
+    description:
+      'Set a screen background: a solid colour, a gradient, a pattern (grid, dots, waves, rays, mesh, paper), or an image. Leave screen out to set it for every screen.',
+    inputSchema: {
+      path: z.string(),
+      screen: z.number().int().min(1).optional(),
+      kind: z.enum(['solid', 'gradient', 'mesh', 'rays', 'grid', 'dots', 'waves', 'paper']).optional(),
+      colors: z.array(z.string()).optional().describe('Hex colours, first to last'),
+      angle: z.number().optional().describe('Degrees, 90 = left to right'),
+      intensity: z.number().min(0).max(1).optional(),
+      pitch: z.number().optional().describe('Grid or dot pitch in reference px'),
+      image: z.string().optional().describe('Image data URL drawn over the colours'),
+      fit: z.enum(['cover', 'contain']).optional(),
+    },
+  },
+  async ({ path: file, screen, ...bg }) => {
+    try {
+      const project = await load(file);
+      const background = {
+        ...(bg.kind ? { kind: bg.kind } : {}),
+        ...(bg.colors ? { colors: bg.colors } : {}),
+        ...(bg.angle != null ? { angle: bg.angle } : {}),
+        ...(bg.intensity != null ? { intensity: bg.intensity } : {}),
+        ...(bg.pitch != null ? { pitch: bg.pitch } : {}),
+        ...(bg.image ? { image: bg.image } : {}),
+        ...(bg.fit ? { fit: bg.fit } : {}),
+      };
+      const merge = (s: Screen): Screen => ({ ...s, background: { ...(s.background ?? {}), ...background } as Screen['background'] });
+      const next: Project =
+        screen == null
+          ? { ...project, screens: project.screens.map(merge) }
+          : (() => {
+              const target = screenAt(project, screen);
+              return { ...project, screens: project.screens.map((s) => (s.id === target.id ? merge(s) : s)) };
+            })();
+      await writeJson(file, next);
+      return ok({ path: file, scope: screen == null ? 'every screen' : `screen ${screen}`, background });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'set_device',
+  {
+    title: 'Set the device',
+    description:
+      'Per-screen device control: which device, its scale, tilt, nudge and an optional deliberate bottom crop. Leave screen out to set it for every screen.',
+    inputSchema: {
+      path: z.string(),
+      screen: z.number().int().min(1).optional(),
+      ...deviceSchema.shape,
+    },
+  },
+  async ({ path: file, screen, ...device }) => {
+    try {
+      const project = await load(file);
+      const spec = {
+        ...(device.key ? { key: device.key } : {}),
+        ...(device.scale != null ? { scale: device.scale } : {}),
+        ...(device.tilt != null ? { tilt: device.tilt } : {}),
+        ...(device.x != null ? { x: device.x } : {}),
+        ...(device.y != null ? { y: device.y } : {}),
+        ...(device.crop != null ? { crop: device.crop } : {}),
+        ...(device.frame ? { frame: device.frame } : {}),
+        ...(device.show_frame != null ? { showFrame: device.show_frame } : {}),
+      };
+      const merge = (s: Screen): Screen => ({ ...s, device: { ...(s.device ?? {}), ...spec } as Screen['device'] });
+      const next: Project =
+        screen == null
+          ? { ...project, screens: project.screens.map(merge) }
+          : (() => {
+              const target = screenAt(project, screen);
+              return { ...project, screens: project.screens.map((s) => (s.id === target.id ? merge(s) : s)) };
+            })();
+      await writeJson(file, next);
+      return ok({ path: file, scope: screen == null ? 'every screen' : `screen ${screen}`, device: spec });
+    } catch (error) {
+      return fail(error);
+    }
+  },
+);
+
+server.registerTool(
+  'render_scene',
+  {
+    title: 'Render a composed scene',
+    description:
+      'Render a one-off scene without a project file: a background, an optional device, and any layers, at an exact store size. The fastest way to try an idea or to produce a single image an agent designed from scratch.',
+    inputSchema: {
+      out_path: z.string().describe('Where to write the PNG'),
+      target: z.string().describe('Store target id from list_store_targets'),
+      app_name: z.string().optional(),
+      background: z
+        .object({
+          kind: z.enum(['solid', 'gradient', 'mesh', 'rays', 'grid', 'dots', 'waves', 'paper']).optional(),
+          colors: z.array(z.string()).optional(),
+          angle: z.number().optional(),
+          intensity: z.number().optional(),
+          pitch: z.number().optional(),
+        })
+        .optional(),
+      theme: z.string().optional().describe('Theme id, for palette and frame defaults'),
+      layers: z.array(layerSchema).describe('Layers in paint order'),
+    },
+  },
+  async ({ out_path, target, app_name, background, theme, layers }) => {
+    try {
+      const storeTarget = TARGETS_BY_ID[target];
+      if (!storeTarget) throw new Error(`Unknown target "${target}". Call list_store_targets for the ids.`);
+      const project = createProject({ name: 'Scene', appName: app_name ?? 'App', themeId: theme ?? 'aurora', screens: [{}] });
+      const screen: Screen = {
+        ...project.screens[0]!,
+        layers: layers as Layer[],
+        ...(background ? { background: background as Screen['background'] } : {}),
+      };
+      const next: Project = { ...project, screens: [screen] };
+      const images: Record<string, Awaited<ReturnType<typeof loadImageFromSource>>> = {};
+      for (const layer of layers) {
+        if (layer.src && !images[layer.src]) images[layer.src] = await loadImageFromSource(layer.src);
+      }
+      const canvas = createCanvas(storeTarget.width, storeTarget.height);
+      paintScreen(canvas.getContext('2d') as never, {
+        project: next,
+        screen,
+        target: storeTarget,
+        locale: project.defaultLocale,
+        index: 0,
+        total: 1,
+        images,
+      });
+      await mkdir(path.dirname(path.resolve(out_path)), { recursive: true });
+      await writeFile(out_path, canvas.encodeSync('png'));
+      return ok({ path: out_path, width: storeTarget.width, height: storeTarget.height, layers: layers.length });
     } catch (error) {
       return fail(error);
     }

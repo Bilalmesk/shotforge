@@ -11,6 +11,7 @@ import {
   type Copy,
   type LayoutId,
   type Project,
+  type StyleId,
   type Screen,
   type StoreTarget,
   TARGETS_BY_ID,
@@ -101,6 +102,11 @@ export function useEditor() {
         updateScreen(index, (s) => ({ ...s, themeId })),
       setScreenLayout: (index: number, layout: LayoutId | undefined) =>
         updateScreen(index, (s) => ({ ...s, layout })),
+      setStyle: (style: StyleId | undefined, index?: number) =>
+        index == null
+          ? patch((p) => ({ ...p, style }))
+          : updateScreen(index, (s) => ({ ...s, style })),
+      clearLayers: (index: number) => updateScreen(index, (s) => ({ ...s, layers: undefined })),
       setMedia: (index: number, src: string | undefined) =>
         updateScreen(index, (s) => ({ ...s, media: src ? { ...s.media, src } : undefined })),
       addScreen: () => {

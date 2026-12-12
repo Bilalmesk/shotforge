@@ -1,6 +1,7 @@
 import { alpha } from './color.js';
 import { drawChip } from './decor.js';
 import { drawTextBlock, fitText, styleFont } from './text.js';
+import { familyFor } from './typography.js';
 import type { Ctx, Scene } from './types.js';
 
 export interface CopyRect {
@@ -35,7 +36,9 @@ export interface CopyResult {
  */
 export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): CopyResult {
   const { ctx, theme, copy } = scene;
-  const align = opts.align ?? 'left';
+  const requested = opts.align ?? 'left';
+  // A right-to-left locale hangs its copy on the other edge.
+  const align = scene.rtl ? (requested === 'left' ? 'right' : requested === 'right' ? 'left' : 'center') : requested;
   const anchor = opts.anchor ?? 'top';
   const typo = theme.typography;
   const scale = (typo.scale ?? 1) * (opts.headlineScale ?? 1);
@@ -46,7 +49,7 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   ctx.save();
   ctx.textBaseline = 'top';
 
-  const subStyle = typo.subhead;
+  const subStyle = { ...typo.subhead, font: { ...typo.subhead.font, family: familyFor(typo.subhead, copy.subhead ?? '') } };
   const subFit =
     opts.showSubhead !== false && copy.subhead ? fitText(ctx, copy.subhead, subStyle, rect.w, 3, { scale }) : null;
   const subHeight = subFit ? subFit.lines.length * subFit.fontSize * subStyle.lineHeight : 0;
@@ -58,7 +61,7 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
   const reserved = (badgeText ? badgeH + gap * 0.6 : 0) + (subFit ? subHeight + gap * 0.7 : 0);
   const headlineSpace = Math.max(rect.h * 0.4, rect.h - reserved);
 
-  const headStyle = typo.headline;
+  const headStyle = { ...typo.headline, font: { ...typo.headline.font, family: familyFor(typo.headline, copy.headline) } };
   const headFit = fitText(ctx, copy.headline, headStyle, rect.w, opts.maxHeadlineLines ?? 3, { scale });
   let headSize = headFit.fontSize;
   const naturalHeight = headFit.lines.length * headSize * headStyle.lineHeight;
@@ -79,14 +82,15 @@ export function drawCopy(scene: Scene, rect: CopyRect, opts: CopyOptions = {}): 
 
   if (badgeText) {
     const chip = opts.badgeStyle ?? { bg: alpha(theme.palette.accent, 0.16), ink: theme.palette.accent };
-    ctx.font = `700 ${badgeSize}px "${typo.badge.font.family}", sans-serif`;
+    const badgeFamily = familyFor(typo.badge, badgeText);
+    ctx.font = `700 ${badgeSize}px "${badgeFamily}", sans-serif`;
     const w = ctx.measureText(badgeText).width + badgeSize * 1.7;
     const x = align === 'center' ? rect.x + (rect.w - w) / 2 : align === 'right' ? rect.x + rect.w - w : rect.x;
     drawChip(ctx, badgeText, x, y, {
       bg: chip.bg,
       ink: chip.ink,
       size: badgeSize,
-      font: `700 ${badgeSize}px "${typo.badge.font.family}", sans-serif`,
+      font: `700 ${badgeSize}px "${badgeFamily}", sans-serif`,
     });
     y += badgeH + gap * 0.6;
   }
@@ -131,7 +135,7 @@ export function drawKicker(
   opts: { color?: string; size?: number; align?: 'left' | 'center' | 'right'; tracking?: number } = {},
 ): number {
   const { ctx, theme } = scene;
-  const style = theme.typography.badge;
+  const style = { ...theme.typography.badge, font: { ...theme.typography.badge.font, family: familyFor(theme.typography.badge, text) } };
   const size = (opts.size ?? style.size) * (theme.typography.scale ?? 1);
   const tracking = opts.tracking ?? 0.18;
   ctx.save();

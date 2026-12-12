@@ -32,6 +32,22 @@ const FONT_FILES: [string, string][] = [
   ['JetBrainsMono-700.ttf', 'JetBrains Mono'],
   ['Manrope-600.ttf', 'Manrope'],
   ['Manrope-800.ttf', 'Manrope'],
+  // Arabic. Skia shapes these through HarfBuzz, so letters join and read
+  // right to left without a separate shaping pass.
+  ['NotoNaskhArabic-400.ttf', 'Noto Naskh Arabic'],
+  ['NotoNaskhArabic-700.ttf', 'Noto Naskh Arabic'],
+  ['NotoKufiArabic-400.ttf', 'Noto Kufi Arabic'],
+  ['NotoKufiArabic-700.ttf', 'Noto Kufi Arabic'],
+  ['Cairo-400.ttf', 'Cairo'],
+  ['Cairo-700.ttf', 'Cairo'],
+  ['Tajawal-400.ttf', 'Tajawal'],
+  ['Tajawal-700.ttf', 'Tajawal'],
+  ['ArchivoNarrow-400.ttf', 'Archivo Narrow'],
+  ['ArchivoNarrow-700.ttf', 'Archivo Narrow'],
+  ['Oswald-400.ttf', 'Oswald'],
+  ['Oswald-700.ttf', 'Oswald'],
+  ['Caveat-400.ttf', 'Caveat'],
+  ['Caveat-700.ttf', 'Caveat'],
 ];
 
 /** Find the bundled fonts wherever the package is installed from. */

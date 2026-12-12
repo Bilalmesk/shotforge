@@ -89,7 +89,24 @@ export type LayoutId =
   | 'stack-peek'
   | 'frame-inset';
 
-export type FontFamily = 'Inter' | 'Space Grotesk' | 'Instrument Serif' | 'Archivo Black' | 'JetBrains Mono' | 'Manrope';
+export type FontFamily =
+  | 'Inter'
+  | 'Space Grotesk'
+  | 'Instrument Serif'
+  | 'Archivo Black'
+  | 'JetBrains Mono'
+  | 'Manrope'
+  | 'Archivo Narrow'
+  | 'Oswald'
+  | 'Caveat'
+  | 'Noto Naskh Arabic'
+  | 'Noto Kufi Arabic'
+  | 'Cairo'
+  | 'Tajawal';
+
+/** The project's writing style. Each one has a Latin family and an Arabic
+ * family, so switching language does not drop the design. */
+export type StyleId = 'grotesque' | 'display' | 'serif' | 'condensed' | 'mono' | 'script';
 
 export interface FontRef {
   family: FontFamily;
@@ -231,6 +248,85 @@ export interface ScreenMedia {
   tint?: number;
 }
 
+/** Everything a composed layer can be. */
+export type LayerKind = 'text' | 'rect' | 'ellipse' | 'line' | 'image' | 'device' | 'chip';
+
+export interface LayerFont {
+  /** One of the bundled families; list_fonts reports them. */
+  family: FontFamily;
+  weight?: number;
+  /** px at the 1320px reference width; scaled per target. */
+  size?: number;
+  tracking?: number;
+  lineHeight?: number;
+  uppercase?: boolean;
+  italic?: boolean;
+}
+
+/**
+ * One element of a composed scene.
+ *
+ * Geometry is in fractions of the canvas (0..1), so a spec renders the same at
+ * every store size. x,y is the top-left corner of the layer's box unless
+ * `anchor` says to centre it on that point.
+ */
+export interface Layer {
+  id?: string;
+  kind: LayerKind;
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  /** Degrees, clockwise, about the layer's centre. */
+  rotation?: number;
+  /** 0..1 */
+  opacity?: number;
+  /** Paint order; lower paints first. Array order breaks ties. */
+  z?: number;
+  anchor?: 'top-left' | 'center';
+  /** text, chip */
+  text?: string;
+  font?: LayerFont;
+  /** text, chip, rect, ellipse, line: any CSS colour or theme token. */
+  fill?: string;
+  /** Corner radius as a fraction of the shorter side. */
+  radius?: number;
+  stroke?: { color: string; width: number };
+  /** image source: data URL or host id. */
+  src?: string;
+  fit?: 'cover' | 'contain';
+  /** device layer */
+  device?: DeviceKey;
+  tilt?: number;
+  media?: ScreenMedia;
+  frame?: Partial<FrameStyle>;
+  /** text: extra space between lines, as a multiplier of the font size. */
+  shadow?: number;
+  blur?: number;
+}
+
+/** Per-screen device overrides, on top of the theme's frame. */
+export interface ScreenDevice {
+  key?: DeviceKey;
+  /** 0.4..1, relative to the layout's own device size. */
+  scale?: number;
+  tilt?: number;
+  /** Nudge as a fraction of the canvas. */
+  x?: number;
+  y?: number;
+  /** 0 = whole device, 1 = cropped at the bottom edge of its box. */
+  crop?: number;
+  frame?: 'theme' | 'none' | 'flat';
+  showFrame?: boolean;
+}
+
+export interface ScreenBackground extends BackgroundSpec {
+  /** Background image as a data URL, drawn under the colours. */
+  image?: string;
+  /** How that image fills the canvas. */
+  fit?: 'cover' | 'contain';
+}
+
 export interface Screen {
   id: string;
   /** Copy keyed by locale code. Missing locales fall back to the default. */
@@ -240,6 +336,14 @@ export interface Screen {
   layout?: LayoutId;
   /** Per-screen palette overrides, merged over the theme. */
   palette?: Partial<Palette>;
+  /** Composed layers. When present the layout is skipped and these paint. */
+  layers?: Layer[];
+  /** Per-screen background, merged over the theme's. */
+  background?: ScreenBackground;
+  /** Per-screen device overrides. */
+  device?: ScreenDevice;
+  /** Writing style for this screen only. */
+  style?: StyleId;
   hidden?: boolean;
 }
 
@@ -253,6 +357,8 @@ export interface Project {
     icon?: string;
   };
   themeId: string;
+  /** Writing style for the whole project; a screen can override it. */
+  style?: StyleId;
   device: DeviceKey;
   locales: Locale[];
   defaultLocale: string;
@@ -313,6 +419,8 @@ export interface Scene {
   theme: Theme;
   copy: ResolvedCopy;
   image?: ImageSource;
+  /** Images a composed scene references by source id. */
+  images?: Record<string, ImageSource>;
   device: DeviceSpec;
   screen: Screen;
   index: number;

@@ -85,6 +85,9 @@ export function fitText(
 }
 
 /** Draw lines with letter tracking, which canvas does not expose portably. */
+export { hasRtlScript } from './typography.js';
+import { hasRtlScript } from './typography.js';
+
 export function drawTrackedLine(
   ctx: Ctx,
   text: string,
@@ -97,7 +100,11 @@ export function drawTrackedLine(
   const prevAlign = ctx.textAlign;
   ctx.textAlign = 'left';
   const spacing = trackingEm * size;
-  if (!spacing) {
+  // Arabic must be laid out as one shaped run: per-character drawing would
+  // break every join. Letter spacing is dropped for it instead.
+  const shaped = hasRtlScript(text);
+  if (shaped) (ctx as unknown as { direction: string }).direction = 'rtl';
+  if (!spacing || shaped) {
     ctx.textAlign = align;
     ctx.fillText(text, x, y);
     ctx.textAlign = prevAlign;
@@ -110,6 +117,7 @@ export function drawTrackedLine(
     cursor += measure(ctx, ch, ctx.font) + spacing;
   }
   ctx.textAlign = prevAlign;
+  if (shaped) (ctx as unknown as { direction: string }).direction = 'ltr';
 }
 
 export function trackedWidth(ctx: Ctx, text: string, trackingEm: number, size: number): number {

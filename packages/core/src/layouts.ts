@@ -1,14 +1,28 @@
 import { alpha, darken, lighten, mix, readableInk } from './color.js';
 import { drawCopy, drawKicker, hairline } from './copyblock.js';
 import { drawChip, paintDecor } from './decor.js';
+import { familyFor } from './typography.js';
 import { deviceBox, drawDevice } from './frames.js';
 import { fillRoundRect, roundRectPath, slantedBandPath, strokeRoundRect } from './shapes.js';
 import { styleFont } from './text.js';
-import type { Ctx, LayoutId, Scene } from './types.js';
+import type { Ctx, FrameStyle, LayoutId, Scene } from './types.js';
 
 type LayoutFn = (scene: Scene) => void;
 
-const pad = (scene: Scene): number => scene.W * 0.078;
+/** The one margin every layout composes on: copy and device share it. */
+const pad = (scene: Scene): number => scene.W * 0.066;
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** Mirror an x position for right-to-left locales, so a side-anchored
+ * composition keeps its shape instead of crowding the text. */
+const mirrorX = (scene: Scene, x: number, w: number): number => (scene.rtl ? scene.W - x - w : x);
+
+/** The canvas minus its margin. Nothing a layout draws should leave it. */
+function contentBox(scene: Scene): Box {
+  const m = pad(scene);
+  return { x: m, y: m, w: scene.W - m * 2, h: scene.H - m * 2 };
+}
 
 function drawImageCover(ctx: Ctx, img: any, x: number, y: number, w: number, h: number, zoom = 1): void {
   if (!img) return;
@@ -34,16 +48,39 @@ function copyAlign(scene: Scene): 'left' | 'center' {
   return opt === 'center' ? 'center' : 'left';
 }
 
-function device(scene: Scene, box: { x: number; y: number; w: number; h: number }, scale = 1, align: 'center' | 'top' | 'bottom' = 'center'): void {
-  const rect = deviceBox(scene.device.aspect, box, { bezelRatio: scene.device.bezel, align, scale });
+/**
+ * Draw the device inside a box. Always fully contained: the shell is fitted
+ * with its tilt taken into account, so no corner can leave the box.
+ */
+function placeDevice(
+  scene: Scene,
+  box: Box,
+  opts: { scale?: number; align?: 'center' | 'top' | 'bottom'; tilt?: number; shadow?: number; frame?: Partial<FrameStyle> } = {},
+): void {
+  const over = scene.screen.device ?? {};
+  const tilt = over.tilt ?? opts.tilt ?? scene.theme.frame.tilt ?? 0;
+  const scale = (opts.scale ?? 1) * (over.scale ?? 1);
+  const rect = deviceBox(scene.device.aspect, box, { bezelRatio: scene.device.bezel, align: opts.align, scale, tilt });
+  // Per-screen nudges and the opt-in crop: explicit authoring choices. The
+  // layouts themselves never move a device off the margin.
+  rect.x += (over.x ?? 0) * scene.W;
+  rect.y += (over.y ?? 0) * scene.H;
+  if (over.crop) rect.y += Math.max(0, Math.min(1, over.crop)) * rect.h;
+  const frameOverride: Partial<FrameStyle> =
+    over.frame === 'none'
+      ? { shadow: 'none' }
+      : over.frame === 'flat'
+        ? { shadow: 'none', rim: scene.theme.frame.body }
+        : {};
   drawDevice(scene.ctx, {
     rect,
     device: scene.device,
-    frame: scene.theme.frame,
+    frame: { ...scene.theme.frame, ...frameOverride, ...(opts.frame ?? {}), tilt },
     image: scene.image,
     media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
+    showFrame: over.showFrame ?? (over.frame === 'none' ? false : scene.project.settings.showFrame),
     tint: scene.screen.media?.tint,
+    shadow: opts.shadow,
   });
 }
 
@@ -59,28 +96,13 @@ function paintNumber(scene: Scene): void {
   ctx.restore();
 }
 
-/** A device sized by width fraction, free to run past the canvas edge. */
-function deviceOverflow(scene: Scene, widthFrac: number, yFrac: number, tilt = 0): void {
-  const { ctx, W, H, theme } = scene;
-  const w = W * widthFrac;
-  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
-  drawDevice(ctx, {
-    rect: { x: (W - w) / 2, y: H * yFrac, w, h },
-    device: scene.device,
-    frame: { ...theme.frame, tilt },
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-  });
-}
-
 /** 1. Copy block up top, device rising from the bottom edge. */
 const heroTop: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
   drawCopy(scene, { x: P, y: H * 0.082, w: W - P * 2, h: H * 0.28 }, { align: copyAlign(scene) });
-  deviceOverflow(scene, 0.86, 0.44);
+  const C = contentBox(scene);
+  placeDevice(scene, { x: C.x, y: H * 0.38, w: C.w, h: C.y + C.h - H * 0.38 });
   if (theme.options?.floorGlow !== false) {
     const g = ctx.createRadialGradient(W / 2, H * 0.44, 0, W / 2, H * 0.44, W * 0.7);
     g.addColorStop(0, alpha(theme.palette.accent, 0.22));
@@ -95,7 +117,8 @@ const heroTop: LayoutFn = (scene) => {
 const heroBottom: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  deviceOverflow(scene, 0.86, -0.14);
+  const C = contentBox(scene);
+  placeDevice(scene, { x: C.x, y: C.y, w: C.w, h: H * 0.6 - C.y - H * 0.02 }, { align: 'bottom' });
   const bandY = H * 0.6;
   const radius = 72 * u;
   ctx.save();
@@ -128,7 +151,8 @@ const splitDiagonal: LayoutFn = (scene) => {
 
   const inkOnBand = readableInk(theme.palette.accent, '#ffffff', '#0a0a0f');
   drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: copyAlign(scene) });
-  deviceOverflow(scene, 0.74, 0.335, -7);
+  const C = contentBox(scene);
+  placeDevice(scene, { x: C.x + W * 0.04, y: H * 0.3, w: C.w - W * 0.08, h: C.y + C.h - H * 0.3 }, { tilt: -7 });
   void inkOnBand;
   void u;
 };
@@ -156,16 +180,18 @@ const posterType: LayoutFn = (scene) => {
   ctx.fillStyle = halo;
   ctx.fillRect(0, panelY, W, H - panelY);
 
-  deviceOverflow(scene, 0.64, 0.4);
+  const C = contentBox(scene);
+  placeDevice(scene, { x: C.x + W * 0.12, y: H * 0.34, w: C.w - W * 0.24, h: C.y + C.h - H * 0.34 });
 };
 
 /** 5. Device inside a floating card, cropped by the card edge. */
 const cardsStack: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: copyAlign(scene), maxHeadlineLines: 2 });
+  drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: copyAlign(scene), maxHeadlineLines: 2, showBadge: false });
 
-  const card = { x: W * 0.07, y: H * 0.29, w: W * 0.86, h: H * 0.68 };
+  const C = contentBox(scene);
+  const card = { x: C.x, y: H * 0.29, w: C.w, h: C.y + C.h - H * 0.29 };
   ctx.save();
   ctx.shadowColor = alpha('#000000', 0.28);
   ctx.shadowBlur = 90 * u;
@@ -181,17 +207,11 @@ const cardsStack: LayoutFn = (scene) => {
   wash.addColorStop(0.55, alpha(theme.palette.accent, 0.04));
   ctx.fillStyle = wash;
   ctx.fillRect(card.x, card.y, card.w, card.h);
-  const w = card.w * 0.74;
-  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
-  drawDevice(ctx, {
-    rect: { x: card.x + (card.w - w) / 2, y: card.y + card.h * 0.09, w, h },
-    device: scene.device,
-    frame: { ...theme.frame, shadow: 'soft' },
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-  });
+  placeDevice(
+    scene,
+    { x: card.x + card.w * 0.1, y: card.y + card.h * 0.08, w: card.w * 0.8, h: card.h * 0.84 },
+    { frame: { shadow: 'soft' }, align: 'top' },
+  );
   ctx.restore();
 
   if (scene.copy.badge) {
@@ -212,7 +232,8 @@ const orbital: LayoutFn = (scene) => {
   const { W, H } = scene;
   const P = pad(scene);
   drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.18 }, { align: 'center', maxHeadlineLines: 2, headlineScale: 1.06 });
-  deviceOverflow(scene, 0.78, 0.29);
+  const C = contentBox(scene);
+  placeDevice(scene, { x: C.x, y: H * 0.26, w: C.w, h: C.y + C.h - H * 0.26 });
 };
 
 /** 7. Editorial page: rules, kicker, serif headline, device running off the foot. */
@@ -234,28 +255,21 @@ const magazine: LayoutFn = (scene) => {
   });
   drawKicker(scene, `${scene.project.screens.length} screens`, W - P, captionY + 26 * u, { color: alpha(theme.palette.ink, 0.4), size: 21, align: 'right' });
 
-  const w = W * 0.82;
-  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
-  drawDevice(ctx, {
-    rect: { x: W - P - w * 0.94, y: H * 0.5, w, h },
-    device: scene.device,
-    frame: theme.frame,
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-  });
+  const C = contentBox(scene);
+  const magW = C.w * 0.94;
+  placeDevice(scene, { x: mirrorX(scene, C.x + C.w * 0.06, magW), y: H * 0.47, w: magW, h: C.y + C.h - H * 0.47 });
 };
 
 /** 8. Four slices of the app in a mosaic, copy above. */
 const gridTiles: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
-  const P = pad(scene) * 0.85;
+  const C = contentBox(scene);
+  const P = C.x;
   const gap = 24 * u;
   drawCopy(scene, { x: P, y: H * 0.05, w: W - P * 2, h: H * 0.2 }, { align: copyAlign(scene), maxHeadlineLines: 2 });
 
   const top = H * 0.27;
-  const areaH = H * 0.94 - top;
+  const areaH = C.y + C.h - top;
   const tileW = (W - P * 2 - gap) / 2;
   const tileH = (areaH - gap) / 2;
   const img = scene.image;
@@ -333,26 +347,24 @@ const duotoneStrip: LayoutFn = (scene) => {
 const tiltStack: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  const w = W * 0.66;
-  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
+  const C = contentBox(scene);
+  // The fan lives inside the margin too: inset the box by the largest offset
+  // the cards use, so a rotated card can never reach the edge.
+  const inset = W * 0.045;
+  const box = { x: C.x + inset, y: H * 0.33, w: C.w - inset * 2, h: C.y + C.h - H * 0.33 - inset };
+  const rect = deviceBox(scene.device.aspect, box, { bezelRatio: scene.device.bezel, tilt: -6 });
   for (let i = 2; i >= 1; i--) {
+    const cw = rect.w * (1 - i * 0.035);
+    const ch = rect.h * (1 - i * 0.035);
     ctx.save();
-    ctx.translate(W / 2 + i * 34 * u, H * 0.5 - i * 26 * u);
+    ctx.translate(rect.x + rect.w / 2 + i * inset * 0.32, rect.y + rect.h / 2 - i * inset * 0.34);
     ctx.rotate(((i * 6 - 2) * Math.PI) / 180);
-    fillRoundRect(ctx, -w / 2, -h / 2, w, h, 46 * u, alpha(theme.palette.surface, i === 1 ? 0.95 : 0.6));
-    strokeRoundRect(ctx, -w / 2, -h / 2, w, h, 46 * u, alpha(theme.palette.accent, 0.28), 2 * u);
+    fillRoundRect(ctx, -cw / 2, -ch / 2, cw, ch, 46 * u, alpha(theme.palette.surface, i === 1 ? 0.95 : 0.6));
+    strokeRoundRect(ctx, -cw / 2, -ch / 2, cw, ch, 46 * u, alpha(theme.palette.accent, 0.28), 2 * u);
     ctx.restore();
   }
   drawCopy(scene, { x: P, y: H * 0.05, w: W - P * 2, h: H * 0.2 }, { align: copyAlign(scene), maxHeadlineLines: 2 });
-  drawDevice(ctx, {
-    rect: { x: (W - w) / 2, y: H * 0.33, w, h },
-    device: scene.device,
-    frame: { ...theme.frame, tilt: -6 },
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-  });
+  placeDevice(scene, box, { tilt: -6 });
 };
 
 /** 11. Lit stage: one device, one beam, deep shadow. */
@@ -367,7 +379,8 @@ const spotlight: LayoutFn = (scene) => {
   ctx.fillRect(0, 0, W, H);
 
   drawCopy(scene, { x: P, y: H * 0.05, w: W - P * 2, h: H * 0.18 }, { align: 'center', maxHeadlineLines: 2, headlineScale: 1.04 });
-  deviceOverflow(scene, 0.8, 0.255);
+  const C = contentBox(scene);
+  placeDevice(scene, { x: C.x, y: H * 0.24, w: C.w, h: C.y + C.h - H * 0.24 });
   void u;
 };
 
@@ -375,7 +388,8 @@ const spotlight: LayoutFn = (scene) => {
 const ribbon: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
-  device(scene, { x: 0, y: -H * 0.04, w: W, h: H * 0.72 }, 0.68, 'top');
+  const C = contentBox(scene);
+  placeDevice(scene, { x: C.x, y: C.y, w: C.w, h: H * 0.6 - C.y - H * 0.02 }, { align: 'top' });
 
   const bandY = H * 0.6;
   const bandH = H * 0.3;
@@ -413,9 +427,9 @@ export function paintLandscape(scene: Scene): void {
     { x: P, y: H * 0.16, w: leftW - P * 0.4, h: H * 0.62 },
     { align: 'left', maxHeadlineLines: 4, headlineScale: 0.92 },
   );
-  const box = { x: leftW + W * 0.02, y: H * 0.02, w: W - leftW - P, h: H * 0.96 };
+  const box = { x: leftW + W * 0.02, y: H * 0.06, w: W - leftW - P, h: H * 0.88 };
   drawDevice(ctx, {
-    rect: deviceBox(scene.device.aspect, box, { bezelRatio: scene.device.bezel, align: 'center', scale: 1 }),
+    rect: deviceBox(scene.device.aspect, box, { bezelRatio: scene.device.bezel, align: 'center', scale: 1, tilt: -3 }),
     device: scene.device,
     frame: { ...theme.frame, tilt: -3 },
     image: scene.image,
@@ -472,9 +486,9 @@ export function paintFeatureGraphic(scene: Scene): void {
     ctx.restore();
   }
 
-  const box = { x: W * 0.66, y: -H * 0.06, w: W * 0.42, h: H * 1.08 };
+  const box = { x: W * 0.6, y: H * 0.08, w: W * 0.34, h: H * 0.84 };
   drawDevice(ctx, {
-    rect: deviceBox(scene.device.aspect, box, { bezelRatio: scene.device.bezel, align: 'top', scale: 0.86 }),
+    rect: deviceBox(scene.device.aspect, box, { bezelRatio: scene.device.bezel, align: 'center', scale: 1, tilt: -8 }),
     device: scene.device,
     frame: { ...theme.frame, tilt: -8 },
     image: scene.image,
@@ -491,17 +505,10 @@ const bigNumber: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
   drawCopy(scene, { x: P, y: H * 0.06, w: W * 0.74, h: H * 0.2 }, { align: 'left', maxHeadlineLines: 2 });
-  const dw = W * 0.66;
-  const dh = dw / (scene.device.aspect * (1 - scene.device.bezel * 2));
-  drawDevice(ctx, {
-    rect: { x: W * 0.36, y: H * 0.25, w: dw, h: dh },
-    device: scene.device,
-    frame: { ...theme.frame, tilt: -3 },
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-  });
+  const C = contentBox(scene);
+  const devX = W * 0.36;
+  const devW = C.x + C.w - W * 0.36;
+  placeDevice(scene, { x: mirrorX(scene, devX, devW), y: H * 0.24, w: devW, h: C.y + C.h - H * 0.24 }, { tilt: -3 });
 
   // The statistic belongs to the screen, not the theme: a layout must never
   // invent a number for someone's app. No stat in the copy, nothing drawn.
@@ -509,7 +516,8 @@ const bigNumber: LayoutFn = (scene) => {
   const label = (scene.copy.statLabel ?? '').trim();
   if (stat) {
     const gutter = W * 0.36 - P - 10 * u;
-    const statStyle = { ...theme.typography.headline, uppercase: false };
+    const statX = scene.rtl ? W - P : P;
+    const statStyle = { ...theme.typography.headline, uppercase: false, font: { ...theme.typography.headline.font, family: familyFor(theme.typography.headline, stat) } };
     let size = W * 0.22;
     ctx.save();
     for (let i = 0; i < 24 && size > 26 * u; i++) {
@@ -519,10 +527,10 @@ const bigNumber: LayoutFn = (scene) => {
     }
     ctx.fillStyle = theme.palette.accent;
     ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'left';
-    ctx.fillText(stat, P, H * 0.9);
+    ctx.textAlign = scene.rtl ? 'right' : 'left';
+    ctx.fillText(stat, statX, H * 0.9);
     if (label) {
-      const labelStyle = { ...theme.typography.badge, uppercase: true };
+      const labelStyle = { ...theme.typography.badge, uppercase: true, font: { ...theme.typography.badge.font, family: familyFor(theme.typography.badge, label) } };
       let labelSize = 24 * u;
       for (let i = 0; i < 16 && labelSize > 13 * u; i++) {
         ctx.font = styleFont(labelStyle, labelSize);
@@ -530,7 +538,8 @@ const bigNumber: LayoutFn = (scene) => {
         labelSize *= 0.93;
       }
       ctx.fillStyle = alpha(theme.palette.ink, 0.72);
-      ctx.fillText(label.toUpperCase(), P + 2 * u, H * 0.945);
+      ctx.textAlign = scene.rtl ? 'right' : 'left';
+      ctx.fillText(label.toUpperCase(), scene.rtl ? statX - 2 * u : P + 2 * u, H * 0.945);
     }
     ctx.restore();
   }
@@ -542,30 +551,18 @@ const doubleDevice: LayoutFn = (scene) => {
   const P = pad(scene);
   drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.19 }, { align: copyAlign(scene), maxHeadlineLines: 2 });
 
-  const back = W * 0.5;
-  const backH = back / (scene.device.aspect * (1 - scene.device.bezel * 2));
-  drawDevice(ctx, {
-    rect: { x: W * 0.08, y: H * 0.44, w: back, h: backH },
-    device: scene.device,
-    frame: { ...theme.frame, tilt: -6, shadow: 'soft' },
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-    shadow: 0.7,
-  });
-
-  const front = W * 0.56;
-  const frontH = front / (scene.device.aspect * (1 - scene.device.bezel * 2));
-  drawDevice(ctx, {
-    rect: { x: W * 0.4, y: H * 0.36, w: front, h: frontH },
-    device: scene.device,
-    frame: { ...theme.frame, tilt: 4 },
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-  });
+  const C = contentBox(scene);
+  // Back device: left of the pair, sitting lower. Both stay on the grid.
+  placeDevice(
+    scene,
+    { x: C.x, y: H * 0.44, w: C.w * 0.54, h: C.y + C.h - H * 0.44 },
+    { tilt: -6, align: 'bottom', shadow: 0.7, frame: { shadow: 'soft' } },
+  );
+  placeDevice(
+    scene,
+    { x: C.x + C.w * 0.42, y: H * 0.36, w: C.w * 0.58, h: C.y + C.h - H * 0.36 },
+    { tilt: 4, align: 'bottom' },
+  );
 };
 
 /** 15. Device inside an arch. */
@@ -574,16 +571,18 @@ const arch: LayoutFn = (scene) => {
   const P = pad(scene);
   drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: 'center', maxHeadlineLines: 2 });
 
-  const ax = W * 0.13;
-  const aw = W * 0.74;
+  const C = contentBox(scene);
+  const ax = C.x + C.w * 0.09;
+  const aw = C.w * 0.82;
   const top = H * 0.29;
   const r = aw / 2;
+  const foot = C.y + C.h;
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(ax, H + 40 * u);
+  ctx.moveTo(ax, foot);
   ctx.lineTo(ax, top + r);
   ctx.arc(ax + r, top + r, r, Math.PI, 0);
-  ctx.lineTo(ax + aw, H + 40 * u);
+  ctx.lineTo(ax + aw, foot);
   ctx.closePath();
   const g = ctx.createLinearGradient(ax, top, ax + aw, H);
   g.addColorStop(0, alpha(theme.palette.accent, 0.9));
@@ -592,17 +591,11 @@ const arch: LayoutFn = (scene) => {
   ctx.fill();
   ctx.restore();
 
-  const w = W * 0.58;
-  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
-  drawDevice(ctx, {
-    rect: { x: (W - w) / 2, y: top + r * 0.55, w, h },
-    device: scene.device,
-    frame: theme.frame,
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-  });
+  placeDevice(
+    scene,
+    { x: ax + aw * 0.12, y: top + r * 0.55, w: aw * 0.76, h: foot - (top + r * 0.55) },
+    { align: 'bottom' },
+  );
 };
 
 /** 16. Horizontal route line with stops, device below. */
@@ -643,7 +636,8 @@ const timeline: LayoutFn = (scene) => {
     ctx.restore();
   });
 
-  deviceOverflow(scene, 0.66, 0.42);
+  const C = contentBox(scene);
+  placeDevice(scene, { x: C.x + C.w * 0.16, y: H * 0.42, w: C.w * 0.68, h: C.y + C.h - H * 0.42 });
 };
 
 /** 17. Oversized quotation mark, device in the corner. */
@@ -657,18 +651,10 @@ const quote: LayoutFn = (scene) => {
   ctx.fillText('\u201C', P - W * 0.03, H * 0.02);
   ctx.restore();
 
-  drawCopy(scene, { x: P + W * 0.02, y: H * 0.22, w: W - P * 2 - W * 0.04, h: H * 0.3 }, { align: 'left', maxHeadlineLines: 4, headlineScale: 1.05 });
-  const w = W * 0.62;
-  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
-  drawDevice(ctx, {
-    rect: { x: W - P - w, y: H * 0.56, w, h },
-    device: scene.device,
-    frame: { ...theme.frame, tilt: -4 },
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-  });
+  drawCopy(scene, { x: P + W * 0.02, y: H * 0.2, w: W - P * 2 - W * 0.04, h: H * 0.26 }, { align: 'left', maxHeadlineLines: 4, headlineScale: 1.05 });
+  const C = contentBox(scene);
+  const qDevW = C.w * 0.72;
+  placeDevice(scene, { x: mirrorX(scene, C.x + C.w * 0.28, qDevW), y: H * 0.44, w: qDevW, h: C.y + C.h - H * 0.44 }, { tilt: -4 });
   void u;
 };
 
@@ -677,31 +663,33 @@ const duoPanel: LayoutFn = (scene) => {
   const { ctx, W, H, u, theme } = scene;
   const P = pad(scene);
   const colW = W * 0.44;
-  const g = ctx.createLinearGradient(0, 0, 0, H);
+  const colX = scene.rtl ? W - colW : 0;
+  const g = ctx.createLinearGradient(colX, 0, colX, H);
   g.addColorStop(0, theme.palette.accent);
   g.addColorStop(1, mix(theme.palette.accent, theme.palette.accentAlt, 0.7));
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, colW, H);
+  ctx.fillRect(colX, 0, colW, H);
   const ink = readableInk(theme.palette.accent, '#ffffff', '#0b0b12');
 
-  drawKicker(scene, scene.project.app.name, P, H * 0.07, { color: alpha(ink, 0.8), size: 22 });
+  drawKicker(scene, scene.project.app.name, scene.rtl ? W - P : P, H * 0.07, {
+    color: alpha(ink, 0.8),
+    size: 22,
+    align: scene.rtl ? 'right' : 'left',
+  });
   drawCopy(
     scene,
-    { x: P, y: H * 0.14, w: colW - P * 1.6, h: H * 0.5 },
+    { x: scene.rtl ? W - colW + P * 0.6 : P, y: H * 0.14, w: colW - P * 1.6, h: H * 0.5 },
     { align: 'left', maxHeadlineLines: 6, headlineScale: 0.5, headlineFill: ink, subheadFill: alpha(ink, 0.78), badgeStyle: { bg: alpha(ink, 0.18), ink } },
   );
 
-  const w = W * 0.6;
-  const h = w / (scene.device.aspect * (1 - scene.device.bezel * 2));
-  drawDevice(ctx, {
-    rect: { x: colW + W * 0.02, y: H * 0.28, w, h },
-    device: scene.device,
-    frame: { ...theme.frame, tilt: -3 },
-    image: scene.image,
-    media: scene.screen.media,
-    showFrame: scene.project.settings.showFrame,
-    tint: scene.screen.media?.tint,
-  });
+  const C = contentBox(scene);
+  const panelDevX = colW + W * 0.03;
+  const panelDevW = C.x + C.w - colW - W * 0.03;
+  placeDevice(
+    scene,
+    { x: mirrorX(scene, panelDevX, panelDevW), y: H * 0.24, w: panelDevW, h: C.y + C.h - H * 0.24 },
+    { tilt: -3 },
+  );
   void u;
 };
 
@@ -711,12 +699,13 @@ const stackPeek: LayoutFn = (scene) => {
   const P = pad(scene);
   drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.2 }, { align: 'left', maxHeadlineLines: 2 });
 
-  const cardW = W * 0.62;
-  const cardH = H * 0.42;
+  const C = contentBox(scene);
+  const cardW = C.w * 0.56;
+  const cardH = C.h * 0.42;
   const offsets = [
-    { x: W * 0.06, y: H * 0.42, r: -6 },
-    { x: W * 0.2, y: H * 0.5, r: -2 },
-    { x: W * 0.34, y: H * 0.58, r: 3 },
+    { x: C.x + C.w * 0.02, y: H * 0.42, r: -6 },
+    { x: C.x + C.w * 0.16, y: H * 0.5, r: -2 },
+    { x: C.x + C.w * 0.3, y: H * 0.56, r: 3 },
   ];
   offsets.forEach((o, i) => {
     ctx.save();

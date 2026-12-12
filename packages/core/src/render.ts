@@ -1,5 +1,6 @@
 import { paintBackground, paintGrain } from './background.js';
 import { paintDecor } from './decor.js';
+import { isComposed, paintLayers } from './layers.js';
 import { paintFeatureGraphic, paintLandscape, paintLayout } from './layouts.js';
 import { resolveCopy, resolveTheme } from './project.js';
 import { DEVICES } from './specs.js';
@@ -11,6 +12,8 @@ export interface RenderInput {
   target: StoreTarget;
   locale: string;
   image?: ImageSource;
+  /** Images referenced by composed layers or a background image, by src. */
+  images?: Record<string, ImageSource>;
   index?: number;
   total?: number;
 }
@@ -32,6 +35,7 @@ export function buildScene(ctx: Ctx, input: RenderInput): Scene {
     theme,
     copy,
     image: input.image,
+    images: input.images,
     device,
     screen,
     index: input.index ?? 0,
@@ -49,8 +53,31 @@ export function buildScene(ctx: Ctx, input: RenderInput): Scene {
 export function paintScreen(ctx: Ctx, input: RenderInput): void {
   const scene = buildScene(ctx, input);
   const layout = input.screen.layout ?? scene.theme.layout;
-  paintBackground(ctx, scene.W, scene.H, scene.theme.background, scene.theme.palette);
+  const background = { ...scene.theme.background, ...(input.screen.background ?? {}) };
+  paintBackground(ctx, scene.W, scene.H, background, scene.theme.palette);
+  const bgImage = input.screen.background?.image ? scene.images?.[input.screen.background.image] : undefined;
+  if (bgImage) {
+    const scale =
+      input.screen.background?.fit === 'contain'
+        ? Math.min(scene.W / bgImage.width, scene.H / bgImage.height)
+        : Math.max(scene.W / bgImage.width, scene.H / bgImage.height);
+    ctx.save();
+    ctx.drawImage(
+      bgImage,
+      (scene.W - bgImage.width * scale) / 2,
+      (scene.H - bgImage.height * scale) / 2,
+      bgImage.width * scale,
+      bgImage.height * scale,
+    );
+    ctx.restore();
+  }
   paintDecor(ctx, scene);
+  if (isComposed(input.screen)) {
+    // A composed screen owns its composition: the preset layout is skipped.
+    paintLayers(scene);
+    paintGrain(ctx, scene.W, scene.H, input.project.settings.grain);
+    return;
+  }
   if (input.target.id === 'play-feature-graphic') {
     paintFeatureGraphic(scene);
   } else if (scene.landscape) {

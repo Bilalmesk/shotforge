@@ -13,6 +13,20 @@ const FILES: [string, string, string][] = [
   ['JetBrainsMono-700.ttf', 'JetBrains Mono', '700'],
   ['Manrope-600.ttf', 'Manrope', '600'],
   ['Manrope-800.ttf', 'Manrope', '800'],
+  ['NotoNaskhArabic-400.ttf', 'Noto Naskh Arabic', '400'],
+  ['NotoNaskhArabic-700.ttf', 'Noto Naskh Arabic', '700'],
+  ['NotoKufiArabic-400.ttf', 'Noto Kufi Arabic', '400'],
+  ['NotoKufiArabic-700.ttf', 'Noto Kufi Arabic', '700'],
+  ['Cairo-400.ttf', 'Cairo', '400'],
+  ['Cairo-700.ttf', 'Cairo', '700'],
+  ['Tajawal-400.ttf', 'Tajawal', '400'],
+  ['Tajawal-700.ttf', 'Tajawal', '700'],
+  ['ArchivoNarrow-400.ttf', 'Archivo Narrow', '400'],
+  ['ArchivoNarrow-700.ttf', 'Archivo Narrow', '700'],
+  ['Oswald-400.ttf', 'Oswald', '400'],
+  ['Oswald-700.ttf', 'Oswald', '700'],
+  ['Caveat-400.ttf', 'Caveat', '400'],
+  ['Caveat-700.ttf', 'Caveat', '700'],
 ];
 
 let loading: Promise<void> | null = null;

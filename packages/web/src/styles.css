@@ -246,3 +246,8 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
   table { display: block; overflow-x: auto; white-space: nowrap; }
   pre { font-size: 11px; padding: 10px; }
 }
+
+/* Composed-scene read-out in the Screen tab */
+.layer-list { list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
+.layer-list li { font-size: 11px; color: var(--ink-muted); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.layer-list .mono { font-family: "JetBrains Mono", monospace; color: var(--ink); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }

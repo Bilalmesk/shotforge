@@ -18,4 +18,6 @@ export * from './background.js';
 export * from './decor.js';
 export * from './copyblock.js';
 export * from './layouts.js';
+export * from './layers.js';
+export * from './typography.js';
 export * from './mockapp.js';

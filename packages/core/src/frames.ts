@@ -34,6 +34,14 @@ function coverRect(imgW: number, imgH: number, boxW: number, boxH: number, zoom:
  */
 export function drawDevice(ctx: Ctx, o: DrawDeviceOptions): void {
   const { rect, device, frame } = o;
+  if (auditSink) {
+    const rad = (Math.abs(frame.tilt ?? 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const bw = rect.w * cos + rect.h * sin;
+    const bh = rect.w * sin + rect.h * cos;
+    auditSink({ x: rect.x + (rect.w - bw) / 2, y: rect.y + (rect.h - bh) / 2, w: bw, h: bh, tilt: frame.tilt ?? 0 });
+  }
   const showFrame = o.showFrame !== false;
   const radius = rect.w * device.radius;
   const bezel = showFrame ? rect.w * device.bezel : 0;
@@ -148,18 +156,36 @@ export function drawDevice(ctx: Ctx, o: DrawDeviceOptions): void {
 export function deviceBox(
   aspect: number,
   box: FrameRect,
-  opts: { bezelRatio?: number; align?: 'center' | 'top' | 'bottom'; scale?: number } = {},
+  opts: { bezelRatio?: number; align?: 'center' | 'top' | 'bottom'; scale?: number; tilt?: number } = {},
 ): FrameRect {
   const bezel = opts.bezelRatio ?? 0.025;
   const scale = opts.scale ?? 1;
   const shellAspect = aspect * (1 - bezel * 2);
-  let w = box.w * scale;
-  let h = w / shellAspect;
-  if (h > box.h * scale) {
-    h = box.h * scale;
-    w = h * shellAspect;
-  }
-  const x = box.x + (box.w - w) / 2;
-  const y = opts.align === 'top' ? box.y : opts.align === 'bottom' ? box.y + box.h - h : box.y + (box.h - h) / 2;
-  return { x, y, w, h };
+  const rad = (Math.abs(opts.tilt ?? 0) * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  // The shell rotates about its own centre, so a tilted device occupies a wider
+  // and taller box than its rect. Fit that box, or the corners leave the canvas.
+  const perWidth = cos + sin / shellAspect;
+  const perHeight = sin + cos / shellAspect;
+  const w = Math.min(box.w / perWidth, box.h / perHeight) * scale;
+  const h = w / shellAspect;
+  const bboxW = w * perWidth;
+  const bboxH = w * perHeight;
+  const cx = box.x + box.w / 2;
+  const cy =
+    opts.align === 'top' ? box.y + bboxH / 2 : opts.align === 'bottom' ? box.y + box.h - bboxH / 2 : box.y + box.h / 2;
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+
+let auditSink: ((box: FrameRect & { tilt: number }) => void) | null = null;
+
+/** Test hook: report every device shell's tilted bounding box as it is drawn.
+ * Used by the layout containment audit, never in normal rendering. */
+export function beginDeviceAudit(sink: (box: FrameRect & { tilt: number }) => void): void {
+  auditSink = sink;
+}
+
+export function endDeviceAudit(): void {
+  auditSink = null;
 }

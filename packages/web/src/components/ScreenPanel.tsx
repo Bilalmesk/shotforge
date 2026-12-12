@@ -1,4 +1,4 @@
-import { LAYOUTS, LAYOUT_LABELS, THEMES, type LayoutId } from '@shotforge/core';
+import { LAYOUTS, LAYOUT_LABELS, STYLES, THEMES, type LayoutId, type StyleId } from '@shotforge/core';
 import type { Editor } from '../store';
 
 export default function ScreenPanel({ editor }: { editor: Editor }) {
@@ -16,6 +16,61 @@ export default function ScreenPanel({ editor }: { editor: Editor }) {
 
   return (
     <div className="tab-body">
+      <div className="group">
+        <h3>Writing style</h3>
+        <div>
+          <label htmlFor="style">This screen</label>
+          <select
+            id="style"
+            value={screen.style ?? ''}
+            onChange={(e) => actions.setStyle((e.target.value || undefined) as StyleId | undefined, selected)}
+          >
+            <option value="">Use the project style</option>
+            {STYLES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label} - {s.latin} / {s.arabic}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="projstyle">Whole project</label>
+          <select
+            id="projstyle"
+            value={project.style ?? ''}
+            onChange={(e) => actions.setStyle((e.target.value || undefined) as StyleId | undefined)}
+          >
+            <option value="">Theme's own voice</option>
+            {STYLES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label} - {s.latin} / {s.arabic}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="hint">Each style pairs a Latin family with an Arabic one, so Arabic copy keeps the same voice.</p>
+      </div>
+
+      {screen.layers?.length ? (
+        <div className="group">
+          <h3>Composed scene</h3>
+          <p className="hint">
+            <span className="pill">{screen.layers.length} layers</span> Built through the MCP server, so it replaces the
+            preset layout. Edit the layers there, or clear them to go back to a layout.
+          </p>
+          <ul className="layer-list">
+            {screen.layers.map((layer, i) => (
+              <li key={layer.id ?? i}>
+                <span className="mono">{layer.kind}</span> {layer.text ?? layer.src ? String(layer.text ?? '').slice(0, 28) : ''}
+              </li>
+            ))}
+          </ul>
+          <button className="ghost" onClick={() => actions.clearLayers(selected)}>
+            Clear layers and use the layout
+          </button>
+        </div>
+      ) : null}
+
       <div className="group">
         <h3>Screenshot</h3>
         <label className="drop-zone" style={{ cursor: 'pointer' }}>

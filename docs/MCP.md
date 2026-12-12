@@ -36,6 +36,12 @@ Register it with any MCP client (Claude Desktop, Cursor, Codex, your own loop):
 | `get_project` | `path` | settings, screens, copy, image status |
 | `add_screen` | `path`, `headline`, `subhead?`, `badge?`, `image_path?`, `locale?` | the new screen |
 | `set_screen_copy` | `path`, `screen`, `locale?`, `headline?`, `subhead?`, `badge?`, `stat?`, `stat_label?`, `stops?` | resolved copy |
+| `list_styles` | - | six writing styles, their Latin and Arabic families, every bundled font |
+| `set_style` | `path`, `style`, `screen?` | style applied to the project or one screen |
+| `set_scene_layers` | `path`, `screen`, `layers[]` | composed scene, or back to the layout with `[]` |
+| `set_background` | `path`, `screen?`, `kind?`, `colors?`, `angle?`, `intensity?`, `pitch?`, `image?`, `fit?` | background applied |
+| `set_device` | `path`, `screen?`, `key?`, `scale?`, `tilt?`, `x?`, `y?`, `crop?`, `frame?`, `show_frame?` | device overrides applied |
+| `render_scene` | `out_path`, `target`, `layers[]`, `background?`, `theme?`, `app_name?` | PNG path and exact size |
 | `set_theme` | `path`, `theme`, `screen?` | theme + layout |
 | `import_screenshot` | `path`, `screen`, `image_path`, `fit?`, `zoom?` | bytes embedded |
 | `render_screen` | `path`, `screen`, `target`, `locale?`, `out_path?` | PNG path and exact dimensions |
@@ -46,6 +52,87 @@ Register it with any MCP client (Claude Desktop, Cursor, Codex, your own loop):
 (`big-number`) or a route line (`timeline`). They are per-screen and
 per-language, and nothing is drawn when you leave them out: a layout never
 invents a figure for your app.
+
+## Composed scenes
+
+The preset layouts cover the common cases. When they do not, compose the screen
+from layers instead. A layer is one element: `text`, `rect`, `ellipse`, `line`,
+`image`, `device` or `chip`. Every layer takes `x`, `y`, `w`, `h` as fractions
+of the canvas (0..1), plus `rotation` in degrees, `opacity` 0..1, `z` for paint
+order, and `anchor` (`top-left` or `center`). Text layers take `font`
+(`family`, `weight`, `size` in px at the 1320px reference width, `tracking`,
+`lineHeight`, `uppercase`, `italic`). Device layers take `device`, `tilt`,
+`src` for the screenshot and a `frame` override.
+
+Geometry in fractions is what makes a spec portable: the same scene is correct
+at 1320x2868 for the App Store and 1080x1920 for Play.
+
+A worked bento card, rendered in one call with no project file:
+
+```json
+> render_scene {
+    "out_path": "./shots/bento.png",
+    "target": "play-phone",
+    "background": { "kind": "gradient", "colors": ["#0b0f1a", "#111a2e", "#05070d"], "angle": 160 },
+    "layers": [
+      { "kind": "text", "x": 0.08, "y": 0.06, "w": 0.84, "text": "Everything in one place",
+        "fill": "#f4f6ff", "font": { "family": "Inter", "weight": 800, "size": 104, "tracking": -0.03 } },
+      { "kind": "rect", "x": 0.08, "y": 0.2, "w": 0.4, "h": 0.24, "fill": "#151d33", "radius": 0.12 },
+      { "kind": "image", "x": 0.1, "y": 0.215, "w": 0.16, "h": 0.21, "src": "<data-url>", "radius": 0.1 },
+      { "kind": "rect", "x": 0.52, "y": 0.2, "w": 0.4, "h": 0.24, "fill": "#ffb020", "radius": 0.12 },
+      { "kind": "text", "x": 0.56, "y": 0.235, "w": 0.32, "text": "24,860",
+        "fill": "#1a1206", "font": { "family": "Archivo Black", "size": 92, "tracking": -0.04 } },
+      { "kind": "device", "x": 0.12, "y": 0.5, "w": 0.36, "h": 0.4, "src": "<data-url>", "tilt": -6 },
+      { "kind": "chip", "x": 0.52, "y": 0.71, "text": "NEW", "fill": "#3ddc84" }
+    ]
+  }
+{"path":"shots/bento.png","width":1080,"height":1920,"layers":7}
+```
+
+The same layers can live in a project, where the editor shows them and they
+export with the set:
+
+```json
+> set_scene_layers {"path":"./shots/ledger.json","screen":1,"layers":[ ... ]}
+{"screen":1,"layers":7,"mode":"composed"}
+
+> set_scene_layers {"path":"./shots/ledger.json","screen":1,"layers":[]}
+{"screen":1,"layers":0,"mode":"layout"}
+```
+
+Background and device, per screen or for the whole set:
+
+```json
+> set_background {"path":"./shots/ledger.json","kind":"grid","colors":["#0a0d14","#1c2536"],"pitch":72,"intensity":0.5}
+> set_device {"path":"./shots/ledger.json","screen":2,"tilt":-6,"scale":0.92}
+```
+
+## Writing styles and languages
+
+`list_styles` returns the six styles and the family each one uses for Latin and
+for Arabic, so a project does not lose its voice when it switches language:
+
+| style | Latin | Arabic |
+| --- | --- | --- |
+| grotesque | Inter | Cairo |
+| display | Archivo Black | Cairo |
+| serif | Instrument Serif | Noto Naskh Arabic |
+| condensed | Archivo Narrow | Noto Kufi Arabic |
+| mono | JetBrains Mono | Noto Kufi Arabic |
+| script | Caveat | Noto Naskh Arabic |
+
+```json
+> set_style {"path":"./shots/ledger.json","style":"serif"}
+{"style":"serif","scope":"project"}
+
+> set_style {"path":"./shots/ledger.json","screen":2,"style":"mono"}
+{"style":"mono","scope":"screen 2"}
+```
+
+Arabic renders as shaped runs: letters join and read right to left in the
+exported PNG, a right-to-left locale hangs its copy on the right edge and
+mirrors side-anchored compositions. Letter spacing is dropped for Arabic runs,
+because drawing character by character would break every join.
 
 ## A real session
 
