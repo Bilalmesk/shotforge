@@ -87,7 +87,10 @@ export type LayoutId =
   | 'quote'
   | 'duo-panel'
   | 'stack-peek'
-  | 'frame-inset';
+  | 'frame-inset'
+  | 'plinth'
+  | 'halo'
+  | 'band-stack';
 
 export type FontFamily =
   | 'Inter'

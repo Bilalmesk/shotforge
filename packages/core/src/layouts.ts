@@ -763,6 +763,102 @@ const frameInset: LayoutFn = (scene) => {
   void u;
 };
 
+
+/* ── The three poster directions ────────────────────────────────────────
+ * Each gives the device most of the frame, puts the copy on a ladder
+ * (eyebrow, headline, support), and grounds the phone: a panel behind it, a
+ * shelf under it, a lit floor. Same inputs, three different rooms.
+ */
+
+/** Plinth: a soft panel holds the phone, a shelf line and its shadow catch it. */
+const plinth: LayoutFn = (scene) => {
+  const { ctx, W, H, theme } = scene;
+  const P = pad(scene);
+  const C = contentBox(scene);
+  const copy = drawCopy(scene, { x: P, y: H * 0.055, w: W - P * 2, h: H * 0.3 }, { align: copyAlign(scene) });
+  const copyBottom = H * 0.055 + copy.height;
+  const shelf = C.y + C.h - H * 0.055;
+  const top = Math.max(copyBottom + H * 0.065, H * 0.27);
+  const panel = { x: P * 0.72, y: top - H * 0.008, w: W - P * 1.44, h: shelf - top + H * 0.045 };
+  const panelFill = ctx.createLinearGradient(0, panel.y, 0, panel.y + panel.h);
+  panelFill.addColorStop(0, alpha(mix(theme.palette.bg, '#FFFFFF', 0.14), 0.5));
+  panelFill.addColorStop(1, alpha(mix(theme.palette.bg, '#000000', 0.25), 0.35));
+  fillRoundRect(ctx, panel.x, panel.y, panel.w, panel.h, W * 0.055, panelFill);
+  strokeRoundRect(ctx, panel.x, panel.y, panel.w, panel.h, W * 0.055, alpha(mix(theme.palette.bg, '#FFFFFF', 0.3), 0.25), Math.max(1, W * 0.0012));
+  const shadow = ctx.createRadialGradient(W / 2, shelf, 0, W / 2, shelf, W * 0.42);
+  shadow.addColorStop(0, alpha('#000000', 0.42));
+  shadow.addColorStop(1, alpha('#000000', 0));
+  ctx.save();
+  ctx.translate(0, shelf);
+  ctx.scale(1, 0.12);
+  ctx.fillStyle = shadow;
+  ctx.fillRect(-W, -W * 0.42, W * 3, W * 0.84);
+  ctx.restore();
+  placeDevice(scene, { x: panel.x, y: top, w: panel.w, h: shelf - top - H * 0.02 }, { align: 'bottom', shadow: 1.5 });
+  ctx.strokeStyle = alpha(mix(theme.palette.bg, '#FFFFFF', 0.45), 0.35);
+  ctx.lineWidth = Math.max(1, W * 0.0015);
+  ctx.beginPath();
+  ctx.moveTo(C.x, shelf);
+  ctx.lineTo(C.x + C.w, shelf);
+  ctx.stroke();
+};
+
+/** Halo: the phone on a lit stage, copy hanging off the bottom left. */
+const halo: LayoutFn = (scene) => {
+  const { ctx, W, H, theme } = scene;
+  const P = pad(scene);
+  const cx = W * 0.62;
+  const stage = ctx.createRadialGradient(cx, H * 0.5, H * 0.02, cx, H * 0.5, H * 0.62);
+  stage.addColorStop(0, alpha(mix(theme.palette.bg, theme.palette.accent, 0.5), 0.55));
+  stage.addColorStop(0.55, alpha(mix(theme.palette.bg, theme.palette.accent, 0.2), 0.3));
+  stage.addColorStop(1, alpha(theme.palette.bg, 0));
+  ctx.fillStyle = stage;
+  ctx.fillRect(0, 0, W, H);
+  const deviceTop = H * 0.03;
+  const deviceBottom = H * 0.655;
+  placeDevice(scene, { x: 0, y: deviceTop, w: W, h: deviceBottom - deviceTop }, { align: 'top', shadow: 1.3 });
+  drawCopy(
+    scene,
+    { x: P, y: H * 0.665, w: W - P * 2, h: H * 0.30 },
+    { align: 'left', anchor: 'bottom', maxHeadlineLines: 3 },
+  );
+  const vignette = ctx.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, W * 0.95);
+  vignette.addColorStop(0, alpha('#000000', 0));
+  vignette.addColorStop(1, alpha('#000000', 0.35));
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, W, H);
+};
+
+/** Band stack: a colour band carries the copy, the phone breaks out of it. */
+const bandStack: LayoutFn = (scene) => {
+  const { ctx, W, H, theme } = scene;
+  const P = pad(scene);
+  const C = contentBox(scene);
+  const bandBottom = H * 0.40;
+  ctx.fillStyle = theme.palette.surface;
+  ctx.fillRect(0, 0, W, bandBottom);
+  ctx.fillStyle = alpha(theme.palette.accent, 0.9);
+  ctx.fillRect(0, bandBottom - H * 0.006, W, H * 0.006);
+  drawCopy(
+    scene,
+    { x: P, y: H * 0.075, w: W - P * 2, h: bandBottom - H * 0.17 },
+    { align: copyAlign(scene), headlineFill: theme.palette.surfaceInk, subheadFill: alpha(theme.palette.surfaceInk, 0.75) },
+  );
+  const top = H * 0.30;
+  const bottom = C.y + C.h - H * 0.035;
+  const ground = bottom + H * 0.012;
+  const shadow = ctx.createRadialGradient(W / 2, ground, 0, W / 2, ground, W * 0.40);
+  shadow.addColorStop(0, alpha('#000000', 0.34));
+  shadow.addColorStop(1, alpha('#000000', 0));
+  ctx.save();
+  ctx.translate(0, ground);
+  ctx.scale(1, 0.14);
+  ctx.fillStyle = shadow;
+  ctx.fillRect(-W, -W * 0.4, W * 3, W * 0.8);
+  ctx.restore();
+  placeDevice(scene, { x: W * 0.13, y: top, w: W * 0.74, h: bottom - top }, { align: 'bottom', shadow: 1.6 });
+};
+
 export const LAYOUTS: Record<LayoutId, LayoutFn> = {
   'hero-top': heroTop,
   'hero-bottom': heroBottom,
@@ -784,6 +880,9 @@ export const LAYOUTS: Record<LayoutId, LayoutFn> = {
   'duo-panel': duoPanel,
   'stack-peek': stackPeek,
   'frame-inset': frameInset,
+  plinth,
+  halo,
+  'band-stack': bandStack,
 };
 
 export const LAYOUT_LABELS: Record<LayoutId, string> = {
@@ -807,6 +906,9 @@ export const LAYOUT_LABELS: Record<LayoutId, string> = {
   'duo-panel': 'Coloured column of narrow copy, device on the seam',
   'stack-peek': 'Three cards peeking from the bottom edge',
   'frame-inset': 'Screenshot as a framed print above a copy band',
+  plinth: 'Device on a lit shelf, panel behind it',
+  halo: 'Phone on a lit stage, copy hanging off the bottom',
+  'band-stack': 'Colour band carries the copy, the phone breaks out of it',
 };
 
 /** Paint the composed scene for a portrait target. */
