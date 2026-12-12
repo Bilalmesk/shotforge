@@ -304,7 +304,13 @@ export function scoreScreen(metrics: ScreenMetrics): ScreenScore {
  * a headline the size of a comma does.
  */
 export function readabilityScore(score: ScreenScore): number {
-  return Math.round(Math.min(score.scores.headline, score.scores.contrast, score.scores.subject, score.scores.fits));
+  // A screen is readable if the words on it are readable. Quiet artwork is not
+  // the same failure as unreadable type: a live map at 230 px is mostly one
+  // route line, and scoring it on edge energy alone calls it an empty screen
+  // when a person can read every word on it. Type carries the verdict; the
+  // subject only decides it when there is no type to read.
+  const type = Math.max(score.scores.headline, score.scores.subject);
+  return Math.round(Math.min(type, score.scores.contrast, score.scores.fits));
 }
 
 export interface SetScore {
