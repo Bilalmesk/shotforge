@@ -46,29 +46,24 @@ function SlotPoster({ render }: { render: ShelfRender | undefined }) {
 
 export default function ArchitectView({ editor }: { editor: Editor }) {
   const { project, target, locale } = editor;
-  const [claims, setClaims] = useState<ClaimRow[]>(() =>
-    project.screens.map((s) => ({
-      caption: s.claim?.text ?? s.copy?.[locale]?.headline ?? s.copy?.[project.defaultLocale]?.headline ?? '',
-      strength: s.claim?.strength ?? 'supported',
-    })),
-  );
   const [report, setReport] = useState<ArchitectReport | null>(null);
   const [renders, setRenders] = useState<ShelfRender[]>([]);
   const [busy, setBusy] = useState(false);
-
-  // The set can be replaced under this screen (Load demo, Open project). The
-  // caption rows belong to the screens, so they are rebuilt whenever the set
-  // changes rather than carried over from the previous project.
   const setKey = project.screens.map((s) => s.id ?? '').join('|');
+  // The rows belong to the screens. They are derived, not copied, so a set that
+  // loads after the first render cannot leave the previous project's captions
+  // attached to the new screens.
+  const [edited, setEdited] = useState<{ key: string; rows: ClaimRow[] } | null>(null);
+  const claims: ClaimRow[] =
+    edited?.key === setKey
+      ? edited.rows
+      : project.screens.map((s) => ({
+          caption: s.claim?.text ?? s.copy?.[locale]?.headline ?? s.copy?.[project.defaultLocale]?.headline ?? '',
+          strength: s.claim?.strength ?? 'supported',
+        }));
+  const setClaims = (rows: ClaimRow[]) => setEdited({ key: setKey, rows });
   useEffect(() => {
-    setClaims(
-      project.screens.map((s) => ({
-        caption: s.claim?.text ?? s.copy?.[locale]?.headline ?? s.copy?.[project.defaultLocale]?.headline ?? '',
-        strength: s.claim?.strength ?? 'supported',
-      })),
-    );
     setReport(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setKey, locale]);
 
   const resolvedTarget = target;
@@ -174,7 +169,7 @@ export default function ArchitectView({ editor }: { editor: Editor }) {
         <section className="dropped">
           <h3>Left out</h3>
           <ul>
-            {report.dropped.map((d) => (
+            {report.dropped.map((d: { screenIndex: number; label: string; reason: string }) => (
               <li key={d.screenIndex}>
                 <strong>{d.label}</strong> - {d.reason}
               </li>
