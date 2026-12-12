@@ -399,3 +399,23 @@ code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; 
 .import-card { padding: var(--space-3); gap: var(--space-2); }
 .import-crop { font-size: var(--text-xs); }
 .chip { font-size: var(--text-xs); padding: var(--space-1) var(--space-2); }
+
+/* Empty states: say what is missing and the one thing that fixes it. */
+.empty-state {
+  margin: var(--space-4, 16px) 0;
+  padding: var(--space-4, 16px);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.empty-state strong {
+  display: block;
+  font-size: var(--text-md, 15px);
+  margin-bottom: var(--space-1, 4px);
+}
+.empty-state p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: var(--text-sm, 13px);
+  max-width: 62ch;
+}

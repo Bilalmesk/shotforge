@@ -136,6 +136,16 @@ export default function ShelfView({ editor, onAnalysis }: { editor: Editor; onAn
         </div>
       </div>
 
+      {editor.project.screens.every((s) => !s.media?.src) && (
+        <div className="empty-state">
+          <strong>No screenshots in this set yet.</strong>
+          <p>
+            Drop a screenshot in Design, or start from files in Upload. This view measures how your screens read at the size the
+            store shows them, so there is nothing to measure until one is in.
+          </p>
+        </div>
+      )}
+
       {analysis && (
         <div className="set-score">
           <span className={`score-badge big ${scoreTone(analysis.set.score)}`}>{analysis.set.score}</span>
@@ -211,6 +221,12 @@ export function ListingView({ editor }: { editor: Editor }) {
           </select>
         </label>
       </div>
+      {editor.project.screens.every((s) => !s.media?.src) && (
+        <div className="empty-state">
+          <strong>Nothing to lay out yet.</strong>
+          <p>Add a screenshot in Design or Upload, and this shows how the set sits on a product page.</p>
+        </div>
+      )}
       <div className="listing-page">
         <div className="listing-app">
           <div className="listing-icon">{editor.project.app.name.slice(0, 1).toUpperCase()}</div>
