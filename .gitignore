@@ -1,0 +1,34 @@
+# dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# build output
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# test and coverage output
+coverage/
+.vitest/
+
+# local export output
+shots/
+*.shotforge.zip
+
+# editor and OS cruft
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# logs and env
+*.log
+npm-debug.log*
+.env
+.env.*
+!.env.example
