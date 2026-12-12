@@ -8,12 +8,17 @@ import { analyzeShelf, improveShelf, shelfRender, type ShelfAnalysis } from '../
  * back and what to do about it. No weighting, no formula.
  */
 function weakestSentence(analysis: ShelfAnalysis): string {
-  const weakest = [...analysis.screens].sort((a, b) => a.score - b.score)[0];
+  const num = (s: any) => (typeof s.score === 'number' ? s.score : (s.score?.score ?? 0));
+  const list = [...analysis.screens].sort((a: any, b: any) => num(a) - num(b));
+  const weakest: any = list[0];
   if (!weakest) return 'Add a screen to score the set.';
-  const note = analysis.set.notes.find((n) => n.startsWith(`screen ${weakest.index}`)) ?? '';
-  const why = note.replace(/^screen \d+: /, '');
-  if (weakest.score >= 70) return `All ${analysis.screens.length} screens read at shelf size. The weakest is screen ${weakest.index}, and nothing here needs fixing.`;
-  return `Screen ${weakest.index} is holding the set back at ${weakest.score}: ${why}. Improving the set re-composes it and keeps your words.`;
+  const index = weakest.index ?? weakest.screen ?? 1;
+  const score = Math.round(num(weakest));
+  const note = analysis.set.notes.find((n) => n.startsWith(`screen ${index}`)) ?? '';
+  const why = note.replace(/^screen \d+: /, '').replace(/\.$/, '');
+  if (score >= 70) return `All ${analysis.screens.length} screens read at shelf size. The weakest is screen ${index}, and nothing here needs fixing.`;
+  const reason = why ? `: ${why}` : '';
+  return `Screen ${index} is holding the set back at ${score}${reason}. Improving the set re-composes it and keeps your words.`;
 }
 
 function ShelfCanvas({ editor, index, width, zoom }: { editor: Editor; index: number; width: number; zoom: number }) {
